@@ -45,4 +45,4 @@ productForm.onSave(async (values) => {
   render();
 });
 
-Products.load().then(render);
+Promise.all([Products.load(), loadCategories()]).then(render);

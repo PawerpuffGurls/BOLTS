@@ -1,7 +1,7 @@
-function categoryTile({ name, n }) {
+function categoryTile({ typeId, name, n }) {
   return `
   <div class="col-6 col-md-3">
-    <a class="btn btn-outline-primary tile w-100 h-100 d-flex justify-content-between align-items-center gap-2 text-start p-3" href="products.html?category=${encodeURIComponent(name)}">
+    <a class="btn ..." href="products.html?category=${typeId}">
       <span class="fw-semibold">${escapeHtml(name)}</span>
       <span class="badge rounded-pill text-bg-light">${n}</span>
     </a>
@@ -9,11 +9,12 @@ function categoryTile({ name, n }) {
 }
 
 Products.load().then(() => {
-  const counts = CATEGORIES.map((name) => ({
+  const types = new Map(Products.all().map((p) => [p.typeId, p.category]));
+  const counts = [...types].map(([typeId, name]) => ({
+    typeId,
     name,
-    n: Products.search("", name).length,
-  })).filter((c) => c.n);
-
+    n: Products.search("", typeId).length,
+  }));
   document.getElementById("cats").innerHTML =
     counts.map(categoryTile).join("") ||
     '<p class="text-muted">Categories appear here once products are added.</p>';

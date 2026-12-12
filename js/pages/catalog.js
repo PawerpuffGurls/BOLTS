@@ -16,13 +16,13 @@ function updateProducts() {
   showProducts(
     list,
     results,
-    "Sorry, the product you are looking for is currently not available yet."
+    "Sorry, the product you are looking for is currently not available yet.",
   );
 }
 
-form.addEventListener("submit", function(event) {
-    event.preventDefault();
-    updateProducts();
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  updateProducts();
 });
 
 Products.load().then(async () => {

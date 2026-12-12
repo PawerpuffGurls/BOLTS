@@ -13,11 +13,12 @@ async function api(url, body) {
 }
 
 function showError(error) {
-  document.getElementById("navbar").insertAdjacentHTML(
-    "afterend",
-    `<div class="alert alert-danger container mt-3" role="alert">${escapeHtml(error.message)}</div>`,
-  );
+  document
+    .getElementById("navbar")
+    .insertAdjacentHTML(
+      "afterend",
+      `<div class="alert alert-danger container mt-3" role="alert">${escapeHtml(error.message)}</div>`,
+    );
 }
-
 
 window.addEventListener("unhandledrejection", (e) => showError(e.reason));

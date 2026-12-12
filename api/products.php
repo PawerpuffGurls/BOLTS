@@ -1,5 +1,6 @@
 <?php
-include 'config.php';
+require __DIR__ . '/db.php';
+$conn = db();
 
 header('Content-Type: application/json');
 
@@ -20,7 +21,6 @@ try {
     echo json_encode([
         "products" => $products
     ]);
-
 } catch (PDOException $e) {
     if ($conn->inTransaction()) {
         $conn->rollBack();
@@ -32,4 +32,3 @@ try {
         "error" => "Failed to retrieve products."
     ]);
 }
-?>

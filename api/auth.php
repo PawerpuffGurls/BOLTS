@@ -38,8 +38,10 @@ if ($action === 'login') {
 if ($action === 'register') {
     $name = trim((string) ($data['name'] ?? ''));
 
-    if ($name === '' || strlen($name) > 100 || strlen($email) > 50
-        || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) {
+    if (
+        $name === '' || strlen($name) > 100 || strlen($email) > 50
+        || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8
+    ) {
         fail('Enter a name, a valid email (up to 50 characters) and a password of 8 or more characters.');
     }
 

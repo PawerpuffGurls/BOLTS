@@ -16,16 +16,12 @@ class ProductForm {
     this.title.textContent = product ? "Edit product" : "Add product";
 
     if (product) {
-      [
-        "itemNo",
-        "name",
-        "category",
-        "image",
-        "price",
-        "stock",
-      ].forEach((key) => {
-        this.form[key].value = product[key];
-      });
+      ["itemNo", "name", "category", "image", "price", "stock"].forEach(
+        (key) => {
+          this.form[key].value = product[key];
+        },
+      );
+      this.form.category.value = product.typeId;
     }
 
     this.modal.show();

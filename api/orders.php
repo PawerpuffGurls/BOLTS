@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $where[] = 'o.status = ?';
             $params[] = $_GET['status'];
         }
-        
+
         $limit = 'LIMIT ' . (PAGE_SIZE + 1) . ' OFFSET ' . (($page - 1) * PAGE_SIZE);
     } else {
         $where[] = 'o.customer_id = ?';
@@ -63,7 +63,7 @@ $orderId = query(
 
 foreach ($items as $productId => $qty) {
     if (!is_int($qty) || $qty < 1) {
-        fail('Invalid quantity.'); 
+        fail('Invalid quantity.');
     }
 
     $price = query(

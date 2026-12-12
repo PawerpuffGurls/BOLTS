@@ -18,7 +18,7 @@ function fail(string $message, int $code = 400): void
 }
 
 set_exception_handler(function (Throwable $e) {
-    
+
     if ($e->getCode() === 'P0001' && preg_match('/ERROR:\s+(.*)/', $e->getMessage(), $m)) {
         fail($m[1]);
     }

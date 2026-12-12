@@ -10,7 +10,7 @@ form.addEventListener("submit", async (e) => {
       action: form.dataset.action,
       ...Object.fromEntries(new FormData(form)),
     });
-    
+
     location.href =
       user.role === "ADMIN" ? "admin-products.html" : "index.html";
   } catch (error) {
