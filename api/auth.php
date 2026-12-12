@@ -17,7 +17,7 @@ function signIn(array $row): void
 
 $data = input();
 $action = $data['action'] ?? '';
-$email = trim((string) ($data['email'] ?? ''));
+$email = strtolower(trim((string) ($data['email'] ?? '')));
 $password = (string) ($data['password'] ?? '');
 
 if ($action === 'login') {

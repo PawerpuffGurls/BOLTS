@@ -66,14 +66,13 @@ foreach ($items as $productId => $qty) {
         fail('Invalid quantity.');
     }
 
-    $price = query(
-        'UPDATE products SET stock_qty = stock_qty - ? WHERE product_id = ? AND stock_qty >= ? RETURNING unit_price',
-        [$qty, (int) $productId, $qty]
-    )->fetchColumn();
+    // Stock is deducted by the database when an admin marks the order PAID; here it is only checked.
+    $product = query('SELECT unit_price, stock_qty FROM products WHERE product_id = ?', [(int) $productId])->fetch();
 
-    if ($price === false) {
+    if (!$product || $product['stock_qty'] < $qty) {
         fail('Not enough stock for one of the items in your cart.');
     }
+    $price = $product['unit_price'];
     query(
         'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)',
         [$orderId, (int) $productId, $qty, $price]

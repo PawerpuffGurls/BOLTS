@@ -2,6 +2,33 @@
 require __DIR__ . '/db.php';
 $conn = db();
 
+// Admin: add, edit or delete a product (the admin page posts here).
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdmin();
+    $data = input();
+
+    if (($data['action'] ?? '') === 'delete') {
+        query('CALL sp_delete_product(?)', [(int) ($data['id'] ?? 0)]);
+        respond(['ok' => true]);
+    }
+
+    $fields = [
+        trim((string) ($data['itemNo'] ?? '')),
+        trim((string) ($data['name'] ?? '')),
+        (int) ($data['category'] ?? 0),
+        trim((string) ($data['image'] ?? '')) ?: null,
+        $data['price'] ?? null,
+        $data['stock'] ?? null,
+    ];
+
+    if (!empty($data['id'])) {
+        query('CALL sp_update_products(?, ?, ?, ?, ?, ?, ?)', [(int) $data['id'], ...$fields]);
+    } else {
+        query('CALL sp_create_product(?, ?, ?, ?, ?, ?)', $fields);
+    }
+    respond(['ok' => true]);
+}
+
 header('Content-Type: application/json');
 
 try {

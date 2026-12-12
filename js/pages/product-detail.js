@@ -6,16 +6,23 @@ function showMessage(text, type) {
   msg.innerHTML = text;
 }
 
-function addToCart(e) {
-  e.preventDefault();
-  const qty = Math.max(1, Number(e.target.qty.value) || 1);
+// Adds the typed quantity to the cart; returns false (with a message) if it would go over stock.
+function addItem() {
+  const qty = Math.max(1, Number(document.getElementById("qty").value) || 1);
   const total = (Cart.items()[product.id] || 0) + qty;
 
-  if (total > product.stock)
-    return showMessage(`Only ${product.stock} available.`, "danger");
-
+  if (total > product.stock) {
+    showMessage(`Only ${product.stock} available.`, "danger");
+    return false;
+  }
   Cart.add(product.id, qty);
-  showMessage(`Added to cart. <a href="cart.html">View cart</a>`, "success");
+  return true;
+}
+
+function addToCart(e) {
+  e.preventDefault();
+  if (addItem())
+    showMessage(`Added to cart. <a href="cart.html">View cart</a>`, "success");
 }
 
 Products.load().then(() => {
@@ -36,6 +43,10 @@ Products.load().then(() => {
     const form = document.getElementById("add-form");
     form.qty.max = product.stock;
     form.addEventListener("submit", addToCart);
+    // Buy now: the cart opens with only this item ticked.
+    document.getElementById("buy-now").addEventListener("click", () => {
+      if (addItem()) location.href = `cart.html?buy=${product.id}`;
+    });
     form
       .querySelectorAll("input, button")
       .forEach((el) => (el.disabled = product.stock <= 0));

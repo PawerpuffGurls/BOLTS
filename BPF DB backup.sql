@@ -21,6 +21,15 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+-- Added: roles referenced by the GRANT lines at the end of this file. Roles are cluster-wide, so create only if missing.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'bpf_admin') THEN CREATE ROLE bpf_admin NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'bpf_staff') THEN CREATE ROLE bpf_staff NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'bpf_customer') THEN CREATE ROLE bpf_customer NOLOGIN; END IF;
+END
+$$;
+
 --
 -- TOC entry 248 (class 1255 OID 33419)
 -- Name: fn_adjust_product_stock(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -1201924,37 +1201933,37 @@ INSERT INTO public.product_types VALUES (21, 'Air & Water Hoses');
 -- Data for Name: products; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.products VALUES (1, 'BP-361', '.27cal Automatic Powder Actuated Tool', 1, '/images/BP-361.png', 389.00, 500000);
-INSERT INTO public.products VALUES (2, 'BP-361M', '.27cal Automatic Tool w/ Magazine', 1, '/images/BP-361M.png', 429.00, 500000);
-INSERT INTO public.products VALUES (3, 'BP-302A', '.27cal Noise Canceling Semi-Automatic Powder Actuated Tool w/ Power Adjuster (The Silencer)', 1, '/images/BP-302A.png', 349.00, 500000);
-INSERT INTO public.products VALUES (4, 'BP-301C', '.27cal Semi-Automatic Powder Actuated Tool', 1, '/images/BP-301C.png', 189.00, 500000);
-INSERT INTO public.products VALUES (5, 'BP-303A', '.27cal Semi-Automatic Powder Actuated Tool w/ Power Adjuster', 1, '/images/BP-303A.png', 229.00, 500000);
-INSERT INTO public.products VALUES (6, 'BP-307S', '.22cal Single Shot Powder Actuated Tool', 1, '/images/BP-307S.png', 119.00, 500000);
-INSERT INTO public.products VALUES (7, 'BP-307', '.22cal Single Shot Powder Actuated Tool', 1, '/images/BP-307.png', 99.00, 500000);
-INSERT INTO public.products VALUES (8, 'BP-H01', '.22cal Single Shot Hammer Activated Tool', 1, '/images/BP-H01.png', 39.00, 500000);
-INSERT INTO public.products VALUES (9, 'BP-27C', '.27cal Powder Actuated Overhead Tool', 1, '/images/BP-27C.png', 259.00, 500000);
-INSERT INTO public.products VALUES (10, '27LS11L4', '.27cal Long Strip Loads, Yellow (Power Level 4)', 2, '/images/27LS11L4.png', 24.00, 500000);
-INSERT INTO public.products VALUES (11, '22SGNDL4', '.22cal Neck Down Single Shot Loads, Yellow (Power Level 4)', 2, '/images/22SGNDL4.png', 22.00, 500000);
-INSERT INTO public.products VALUES (12, 'PD157-100FAE', 'Actual Embedment Drive Pin 1" (.315" head, .157" shank) w/ Rubber Flute', 3, '/images/PD157-100FAE.png', 18.00, 500000);
-INSERT INTO public.products VALUES (13, 'PD19F10', '.300" Head, .145" Shank Drive Pin 3/4" w/ Flute', 3, '/images/PD19F10.png', 12.00, 500000);
-INSERT INTO public.products VALUES (14, 'GT-100L', 'Gas Fastening Tool', 4, '/images/GT-100L.png', 549.00, 500000);
-INSERT INTO public.products VALUES (15, 'FC6', '6" Fuel Cell', 5, '/images/FC6.png', 9.50, 500000);
-INSERT INTO public.products VALUES (16, 'NT2002', 'Nitro Ninja Fastening Tool', 6, '/images/NT2002.png', 499.00, 500000);
-INSERT INTO public.products VALUES (17, 'PD157-100NR', '.157" Shank, 1" Nitro Ninja Pin (Red)', 7, '/images/PD157-100NR.png', 45.00, 500000);
-INSERT INTO public.products VALUES (18, 'PM48', 'Light Weight Heavy Duty Multi-Function Overhead Pole Tool, 4 ft to 8 ft', 8, '/images/PM48.png', 175.00, 500000);
-INSERT INTO public.products VALUES (19, 'NPA2', 'Pre-tied Wire Head Adapter', 9, '/images/NPA2.png', 35.00, 500000);
-INSERT INTO public.products VALUES (20, 'AA42W1000', '5052 Aluminum Rivets, White Head, 1/8" x 0.275"', 10, '/images/AA42W1000.png', 28.00, 500000);
-INSERT INTO public.products VALUES (21, 'HR-702', 'Hand Riveter (in 2 jaws)', 11, '/images/HR-702.png', 15.00, 500000);
-INSERT INTO public.products VALUES (22, 'IF60-200-200S', 'Insulation Washer Pin, 60mm Washer, 2" Insulation (For Concrete)', 12, '/images/IF60-200-200S.png', 42.00, 500000);
-INSERT INTO public.products VALUES (23, 'EL300W', '3" Wood Eye Lag Screw, Plain', 13, '/images/EL300W.png', 14.00, 500000);
-INSERT INTO public.products VALUES (24, 'TBA14414', '1/4"-20 x 4-1/4" Zinc Plated Toggle Bolt w/ 1-1/2" Metal Washer', 14, '/images/TBA14414.png', 25.00, 500000);
-INSERT INTO public.products VALUES (25, 'PC25', 'C-Purlin Clip 1/8" - 1/4"', 15, '/images/PC25.png', 38.00, 500000);
-INSERT INTO public.products VALUES (26, 'JH75', 'J Hook 3/4"', 16, '/images/JH75.png', 20.00, 500000);
-INSERT INTO public.products VALUES (27, 'WA38300', 'Wedge Anchor 3/8" x 3"', 17, '/images/WA38300.png', 33.00, 500000);
-INSERT INTO public.products VALUES (28, 'DS386', 'X-tra Masonry Drill Bit, Zinc Plated, 3/8" x 6"', 18, '/images/DS386.png', 31.00, 500000);
-INSERT INTO public.products VALUES (29, 'HDDC100', 'Heavy Duty 1 Cu. Yard Dump Cart', 19, '/images/HDDC100.png', 899.00, 500000);
-INSERT INTO public.products VALUES (30, 'SC4425', 'Vertical Handle Utility Cart', 20, '/images/SC4425.png', 189.00, 500000);
-INSERT INTO public.products VALUES (31, 'FA14100RC/3', 'Orange Hybrid PU Air Hose, 1/4" x 100 ft', 21, '/images/FA14100RC_3.png', 79.00, 500000);
+INSERT INTO public.products VALUES (1, 'BP-361', '.27cal Automatic Powder Actuated Tool', 1, 'images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp', 389.00, 500000);
+INSERT INTO public.products VALUES (2, 'BP-361M', '.27cal Automatic Tool w/ Magazine', 1, 'images/Direct Fastening/Powder Actuated/Tools/361m.webp', 429.00, 500000);
+INSERT INTO public.products VALUES (3, 'BP-302A', '.27cal Noise Canceling Semi-Automatic Powder Actuated Tool w/ Power Adjuster (The Silencer)', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 349.00, 500000);
+INSERT INTO public.products VALUES (4, 'BP-301C', '.27cal Semi-Automatic Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 189.00, 500000);
+INSERT INTO public.products VALUES (5, 'BP-303A', '.27cal Semi-Automatic Powder Actuated Tool w/ Power Adjuster', 1, 'images/Direct Fastening/Powder Actuated/Tools/BP-303A-TOOL-WEBSITE-e1532717745443.webp', 229.00, 500000);
+INSERT INTO public.products VALUES (6, 'BP-307S', '.22cal Single Shot Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 119.00, 500000);
+INSERT INTO public.products VALUES (7, 'BP-307', '.22cal Single Shot Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 99.00, 500000);
+INSERT INTO public.products VALUES (8, 'BP-H01', '.22cal Single Shot Hammer Activated Tool', 1, 'images/Direct Fastening/Powder Actuated/Ninja/ninja.webp', 39.00, 500000);
+INSERT INTO public.products VALUES (9, 'BP-27C', '.27cal Powder Actuated Overhead Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/transparent.webp', 259.00, 500000);
+INSERT INTO public.products VALUES (10, '27LS11L4', '.27cal Long Strip Loads, Yellow (Power Level 4)', 2, 'images/Direct Fastening/Powder Actuated/Powder Loads/strips-rev.webp', 24.00, 500000);
+INSERT INTO public.products VALUES (11, '22SGNDL4', '.22cal Neck Down Single Shot Loads, Yellow (Power Level 4)', 2, 'images/Direct Fastening/Powder Actuated/Powder Loads/22-straight.webp', 22.00, 500000);
+INSERT INTO public.products VALUES (12, 'PD157-100FAE', 'Actual Embedment Drive Pin 1" (.315" head, .157" shank) w/ Rubber Flute', 3, 'images/Direct Fastening/Powder Actuated/Pins/AE Pins/AE-PIN-ONE-AND-HALF.webp', 18.00, 500000);
+INSERT INTO public.products VALUES (13, 'PD19F10', '.300" Head, .145" Shank Drive Pin 3/4" w/ Flute', 3, 'images/Direct Fastening/Powder Actuated/Pins/.145 Shank Pins/pin1.webp', 12.00, 500000);
+INSERT INTO public.products VALUES (14, 'GT-100L', 'Gas Fastening Tool', 4, 'images/Direct Fastening/Gas Actuated/tool_gt100.webp', 549.00, 500000);
+INSERT INTO public.products VALUES (15, 'FC6', '6" Fuel Cell', 5, 'images/Direct Fastening/Gas Actuated/fuel_cell.webp', 9.50, 500000);
+INSERT INTO public.products VALUES (16, 'NT2002', 'Nitro Ninja Fastening Tool', 6, 'images/Direct Fastening/Nitro Actuated/NITRO2.webp', 499.00, 500000);
+INSERT INTO public.products VALUES (17, 'PD157-100NR', '.157" Shank, 1" Nitro Ninja Pin (Red)', 7, 'images/Direct Fastening/Powder Actuated/Pins/.157 Shank Pins/157_collated.webp', 45.00, 500000);
+INSERT INTO public.products VALUES (18, 'PM48', 'Light Weight Heavy Duty Multi-Function Overhead Pole Tool, 4 ft to 8 ft', 8, 'images/Acoustic Installation/Hanging Tools and Adapters/NINJA-POLE-TOP_DETAIL_WEBSITE.webp', 175.00, 500000);
+INSERT INTO public.products VALUES (19, 'NPA2', 'Pre-tied Wire Head Adapter', 9, 'images/Acoustic Installation/Hanging Tools and Adapters/NEW-NPA2-WEB.webp', 35.00, 500000);
+INSERT INTO public.products VALUES (20, 'AA42W1000', '5052 Aluminum Rivets, White Head, 1/8" x 0.275"', 10, 'images/Acoustic Installation/Rivets and Riveters/Rivets/white-rivets.webp', 28.00, 500000);
+INSERT INTO public.products VALUES (21, 'HR-702', 'Hand Riveter (in 2 jaws)', 11, 'images/Acoustic Installation/Rivets and Riveters/Riveters/702.webp', 15.00, 500000);
+INSERT INTO public.products VALUES (22, 'IF60-200-200S', 'Insulation Washer Pin, 60mm Washer, 2" Insulation (For Concrete)', 12, 'images/Insulation Fastening/Insulation Fasteners/insulation_washer_pins.webp', 42.00, 500000);
+INSERT INTO public.products VALUES (23, 'EL300W', '3" Wood Eye Lag Screw, Plain', 13, 'images/Screws/Eye Lag Screws/EL300W.webp', 14.00, 500000);
+INSERT INTO public.products VALUES (24, 'TBA14414', '1/4"-20 x 4-1/4" Zinc Plated Toggle Bolt w/ 1-1/2" Metal Washer', 14, 'images/Screws/Concrete Screws/hex-concrete-screw.webp', 25.00, 500000);
+INSERT INTO public.products VALUES (25, 'PC25', 'C-Purlin Clip 1/8" - 1/4"', 15, 'images/Datacom Installation/Hangers/pc-ec-1.webp', 38.00, 500000);
+INSERT INTO public.products VALUES (26, 'JH75', 'J Hook 3/4"', 16, 'images/Datacom Installation/Hooks/j-hook-1.jpg', 20.00, 500000);
+INSERT INTO public.products VALUES (27, 'WA38300', 'Wedge Anchor 3/8" x 3"', 17, 'images/Anchors and Drill Bits/Anchors/wedge-anchors.webp', 33.00, 500000);
+INSERT INTO public.products VALUES (28, 'DS386', 'X-tra Masonry Drill Bit, Zinc Plated, 3/8" x 6"', 18, 'images/Anchors and Drill Bits/Drill Bits/masonry-drill-bits.webp', 31.00, 500000);
+INSERT INTO public.products VALUES (29, 'HDDC100', 'Heavy Duty 1 Cu. Yard Dump Cart', 19, 'images/Jobsite Equipment/Dump Carts/1-2 Yd Dump Carts/1Y-2-SP-PNG-510x524.webp', 899.00, 500000);
+INSERT INTO public.products VALUES (30, 'SC4425', 'Vertical Handle Utility Cart', 20, 'images/Jobsite Equipment/Service-Utility Carts/SC4425-with-SC4425-EZA_WEBSITE-247x300.webp', 189.00, 500000);
+INSERT INTO public.products VALUES (31, 'FA14100RC/3', 'Orange Hybrid PU Air Hose, 1/4" x 100 ft', 21, 'images/Industrial Hose/Air Hose/airhose2.jpg', 79.00, 500000);
 
 
 --
@@ -1202521,6 +1202530,87 @@ GRANT ALL ON SEQUENCE public.user_accounts_user_id_seq TO bpf_admin;
 --
 -- PostgreSQL database dump complete
 --
+
+--
+-- Added: procedures that api/products.php and api/categories.php call but the dump did not contain
+--
+
+-- Product list for the catalog; the API reads the cursor with FETCH ALL.
+CREATE PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT p.product_id, p.item_no, p.product_name, p.type_id, t.type_name,
+               p.image_path, p.unit_price, p.stock_qty
+        FROM public.products p
+        JOIN public.product_types t ON t.type_id = p.type_id
+        ORDER BY p.product_id;
+END;
+$$;
+
+CREATE PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT type_id, type_name FROM public.product_types ORDER BY type_id;
+END;
+$$;
+
+-- Counterpart of sp_update_products, used by the admin "Add product" form.
+CREATE PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF p_item_no IS NULL OR TRIM(p_item_no) = '' THEN
+        RAISE EXCEPTION 'Item number cannot be empty.';
+    END IF;
+    IF p_product_name IS NULL OR TRIM(p_product_name) = '' THEN
+        RAISE EXCEPTION 'Product name cannot be empty.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.product_types WHERE type_id = p_type_id) THEN
+        RAISE EXCEPTION 'Product type ID % does not exist.', p_type_id;
+    END IF;
+    IF p_unit_price IS NULL OR p_unit_price < 0 THEN
+        RAISE EXCEPTION 'Invalid unit price.';
+    END IF;
+    IF p_stock_qty IS NULL OR p_stock_qty < 0 THEN
+        RAISE EXCEPTION 'Invalid stock quantity.';
+    END IF;
+    INSERT INTO public.products (item_no, product_name, type_id, image_path, unit_price, stock_qty)
+    VALUES (p_item_no, p_product_name, p_type_id, p_image_path, p_unit_price, p_stock_qty);
+END;
+$$;
+
+GRANT ALL ON PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor) TO bpf_admin, bpf_staff, bpf_customer;
+GRANT ALL ON PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor) TO bpf_admin, bpf_staff, bpf_customer;
+GRANT ALL ON PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer) TO bpf_admin;
+
+-- Used by api/register.php: creates the customer and the login together.
+CREATE PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text)
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_customer_id integer;
+BEGIN
+    INSERT INTO public.customers (customer_name, email, date_registered)
+    VALUES (p_customer_name, p_email, CURRENT_DATE)
+    RETURNING customer_id INTO v_customer_id;
+
+    CALL public.sp_create_user_login(v_customer_id, p_email, p_password_hash);
+END;
+$$;
+
+GRANT ALL ON PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text) TO bpf_admin, bpf_customer;
+
+--
+-- Added: the dump held no login accounts, so nobody could sign in as admin.
+-- Username admin, password bpf-test-123. Change it after the first login.
+--
+INSERT INTO public.user_accounts (user_id, customer_id, username, password_hash, account_role)
+VALUES (1, NULL, 'admin', '$2b$10$3OUcqEuKluFLmyAAcpys4ugu5HVWMzryLLk8TDE/6F0apgUF9DRpi', 'ADMIN')
+ON CONFLICT DO NOTHING;
 
 \unrestrict Yg8bBcfymJRjtnkVgRBSNQdcnNAgciHbEFvhRh7ODdxYoxKJo5fQhpnzlQqSWtY
 

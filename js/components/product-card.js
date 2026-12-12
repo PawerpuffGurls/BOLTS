@@ -4,7 +4,7 @@ document.body.insertAdjacentHTML(
   <template id="product-card">
     <div class="col-6 col-md-3">
       <a class="card h-100 text-decoration-none text-body">
-        <img class="card-img-top p-2" alt="product_img" onerror="this.style.visibility='hidden'">
+        <img class="card-img-top object-fit-contain p-2" alt="product_img" onerror="this.style.visibility='hidden'">
         <div class="card-body">
           <div class="small text-muted" data-field="itemNo"></div>
           <div class="fw-semibold mb-2" data-field="name"></div>

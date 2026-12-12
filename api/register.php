@@ -61,7 +61,6 @@ try {
         'user' => $_SESSION['user'],
         'message' => 'Account successfully created.'
     ]);
-
 } catch (Throwable $e) {
 
     if (db()->inTransaction()) {
@@ -91,4 +90,3 @@ try {
     error_log((string) $e);
     fail('Registration failed. Please try again.', 500);
 }
-?>
