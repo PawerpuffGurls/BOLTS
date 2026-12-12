@@ -116,7 +116,6 @@ cartEl.addEventListener("change", (e) => {
   const typed = Math.floor(Number(e.target.value));
   const stock = Products.find(id).stock;
 
-  // Typed above stock sets to stock and shows a warning
   if (typed >= 1) Cart.set(id, Math.min(typed, stock));
   if (typed > stock) showMessage(`Only ${stock} available.`, "warning");
   render();
