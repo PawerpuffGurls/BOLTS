@@ -45,7 +45,6 @@ function query(string $sql, array $params = []): PDOStatement
     return $statement;
 }
 
-// Request body. Only JSON is accepted, so other websites cannot submit forms here.
 function input(): array
 {
     if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {

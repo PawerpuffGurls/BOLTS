@@ -5,8 +5,22 @@ class Products {
 
   static async load() {
     const data = await api("api/products.php");
-    this.list = data.products;
-    CATEGORIES.splice(0, CATEGORIES.length, ...data.categories);
+
+    this.list = data.products.map(p => ({
+      id: Number(p.product_id),
+      itemNo: p.item_no,
+      name: p.product_name,
+      category: String(p.type_id),
+      image: p.image_path,
+      price: Number(p.unit_price),
+      stock: Number(p.stock_qty)
+    }));
+
+    CATEGORIES.splice(
+      0,
+      CATEGORIES.length,
+      ...new Set(this.list.map(p => p.category))
+    );
   }
 
   static all() {

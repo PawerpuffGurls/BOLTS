@@ -13,6 +13,14 @@ Products.load().then(() => {
   showProducts(
     document.getElementById("list"),
     results,
-    "No products match your search.",
+    "Sorry, the product you are looking for is currently not available yet.",
   );
+});
+
+Products.load().then(() => {
+    fillCategories(form.category, category);
+    form.q.value = query;
+    updateProducts();
+    form.q.addEventListener("input", updateProducts);
+    form.category.addEventListener("change", updateProducts);
 });

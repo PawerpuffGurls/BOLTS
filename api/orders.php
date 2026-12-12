@@ -65,7 +65,7 @@ foreach ($items as $productId => $qty) {
     if (!is_int($qty) || $qty < 1) {
         fail('Invalid quantity.'); 
     }
-    /
+
     $price = query(
         'UPDATE products SET stock_qty = stock_qty - ? WHERE product_id = ? AND stock_qty >= ? RETURNING unit_price',
         [$qty, (int) $productId, $qty]
