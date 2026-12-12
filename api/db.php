@@ -31,11 +31,15 @@ set_exception_handler(function (Throwable $e) {
 
 function db(): PDO
 {
-    static $pdo;
-    return $pdo ??= new PDO(DB_DSN, DB_USER, DB_PASS, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    global $conn;
+
+    if (!isset($conn) || !($conn instanceof PDO)) {
+        throw new RuntimeException(
+            'PostgreSQL connection is unavailable.'
+        );
+    }
+
+    return $conn;
 }
 
 function query(string $sql, array $params = []): PDOStatement
