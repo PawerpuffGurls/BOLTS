@@ -6,14 +6,30 @@ form.addEventListener("submit", async (e) => {
   msg.innerHTML = "";
 
   try {
-    const { user } = await api("api/auth.php", {
-      action: form.dataset.action,
-      ...Object.fromEntries(new FormData(form)),
-    });
+        const action = form.dataset.action;
 
-    location.href =
-      user.role === "ADMIN" ? "admin-products.html" : "index.html";
-  } catch (error) {
-    msg.innerHTML = `<div class="alert alert-danger" role="alert">${escapeHtml(error.message)}</div>`;
-  }
+        const endpoint =
+            action === "register"
+                ? "api/register.php"
+                : "api/auth.php";
+
+        const { user } = await api(endpoint, {
+            action,
+            ...Object.fromEntries(new FormData(form)),
+        });
+
+        location.href =
+            user.role === "ADMIN"
+                ? "admin-products.html"
+                : "index.html";
+
+    } catch (error) {
+        msg.innerHTML = `
+            <div class="alert alert-danger" role="alert">
+                ${escapeHtml(error.message)}
+            </div>
+        `;
+    } finally {
+        button.disabled = false;
+    }
 });
