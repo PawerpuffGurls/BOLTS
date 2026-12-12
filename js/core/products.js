@@ -1,5 +1,3 @@
-const CATEGORIES = [];
-
 class Products {
   static list = [];
 
@@ -10,7 +8,8 @@ class Products {
       id: Number(p.product_id),
       itemNo: p.item_no,
       name: p.product_name,
-      category: String(p.type_id),
+      typeId: Number(p.type_id),
+      category: String(p.type_name),
       image: p.image_path,
       price: Number(p.unit_price),
       stock: Number(p.stock_qty)
@@ -35,7 +34,7 @@ class Products {
     const q = query.toLowerCase();
     return this.list.filter(
       (p) =>
-        (!category || p.category === category) &&
+        (!category || Number(p.typeId) === Number(category)) &&
         (p.name.toLowerCase().includes(q) ||
           p.itemNo.toLowerCase().includes(q)),
     );
@@ -50,10 +49,4 @@ class Products {
     await api("api/products.php", { action: "delete", id });
     await this.load();
   }
-}
-
-function fillCategories(select, selected = "") {
-  CATEGORIES.forEach((name) =>
-    select.add(new Option(name, name, false, name === selected)),
-  );
 }

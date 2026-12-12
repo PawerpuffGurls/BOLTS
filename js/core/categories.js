@@ -1,29 +1,19 @@
-const CATEGORIES = [
-  "Powder Actuated Tools (PAT)",
-  "Powder Loads",
-  "Drive Pins",
-  "Gas Tools",
-  "Gas Pins / Fuel Cells",
-  "Nitro Ninja Tools",
-  "Nitro Ninja Pins & Clips",
-  "Ninja Overhead Poles",
-  "Ninja Pole Adapters",
-  "Rivets",
-  "Riveters",
-  "Insulation Fasteners",
-  "Wire Hanging Systems",
-  "Toggle Bolts / Screws",
-  "Hooks / Hangers",
-  "J Hooks",
-  "Anchors / Concrete Screws",
-  "Drill Bits",
-  "Dump Carts",
-  "Service Carts",
-  "Air & Water Hoses",
-];
+let CATEGORIES = [];
+
+async function loadCategories() {
+    const data = await api("api/categories.php");
+    CATEGORIES = data.categories;
+}
 
 function fillCategories(select, selected = "") {
-  CATEGORIES.forEach((name) =>
-    select.add(new Option(name, name, false, name === selected)),
-  );
+    CATEGORIES.forEach(category => {
+        select.add(
+            new Option(
+                category.type_name,
+                category.type_id,
+                false,
+                category.type_id === Number(selected)
+            )
+        );
+    });
 }
