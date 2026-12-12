@@ -34,6 +34,7 @@ Products.load().then(() => {
     stockBadge(document.getElementById("stock"), product.stock);
 
     const form = document.getElementById("add-form");
+    form.qty.max = product.stock;
     form.addEventListener("submit", addToCart);
     form
       .querySelectorAll("input, button")
