@@ -29,7 +29,7 @@ Products.load().then(async () => {
   await loadCategories();
 
   fillCategories(form.category, category);
-  form.q.value = query;
+  form.q.value = "";
 
   updateProducts();
 

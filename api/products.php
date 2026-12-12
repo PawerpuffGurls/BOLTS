@@ -4,18 +4,28 @@ include 'config.php';
 header('Content-Type: application/json');
 
 try {
-    $query = "SELECT * FROM fn_get_all_products()";
+    $conn->beginTransaction();
 
-    $stmt = $conn->prepare($query);
+    $stmt = $conn->prepare("CALL sp_get_all_products('products_cursor')");
     $stmt->execute();
+    $stmt->closeCursor();
+
+    $stmt = $conn->query('FETCH ALL FROM "products_cursor"');
 
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt->closeCursor();
+
+    $conn->commit();
 
     echo json_encode([
         "products" => $products
     ]);
 
 } catch (PDOException $e) {
+    if ($conn->inTransaction()) {
+        $conn->rollBack();
+    }
+
     http_response_code(500);
 
     echo json_encode([
