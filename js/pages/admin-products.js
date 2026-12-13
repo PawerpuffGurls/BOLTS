@@ -33,15 +33,63 @@ function render() {
 }
 
 rows.addEventListener("click", async (e) => {
-  const { edit, delete: del } = e.target.dataset;
+  const button = e.target.closest("button[data-edit], button[data-delete]");
 
-  if (edit) productForm.open(Products.find(edit));
-  if (del && confirm("Delete this product?")) {
+  if (!button) return;
+
+  if (button.dataset.edit) {
+    const product = Products.find(button.dataset.edit);
+
+    if (!product) {
+      showError("Product not found.");
+      return;
+    }
+
+    productForm.open(product);
+    return;
+  }
+
+  if (button.dataset.delete) {
+
+    const id = Number(button.dataset.delete);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      showError("Invalid product ID.");
+      return;
+    }
+
+    const product = Products.find(id);
+
+    if (!product) {
+      showError("Product not found.");
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to delete ${product.name}?`)) {
+      return;
+    }
+
+    button.disabled = true;
+
     try {
-      await Products.remove(Number(del));
+      await Products.remove(id);
+
+      await Products.load();
+
       render();
+
+      document.getElementById("msg").innerHTML = `
+        <div class="alert alert-success">
+          Product deleted successfully.
+        </div>
+      `;
+
     } catch (error) {
+      console.error("Delete product error:", error);
+
       showError(error);
+
+      button.disabled = false;
     }
   }
 });
