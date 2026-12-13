@@ -6,7 +6,6 @@ function showMessage(text, type) {
   msg.innerHTML = text;
 }
 
-// Adds the typed quantity to the cart; returns false (with a message) if it would go over stock.
 function addItem() {
   const qty = Math.max(1, Number(document.getElementById("qty").value) || 1);
   const total = (Cart.items()[product.id] || 0) + qty;
@@ -43,7 +42,6 @@ Products.load().then(() => {
     const form = document.getElementById("add-form");
     form.qty.max = product.stock;
     form.addEventListener("submit", addToCart);
-    // Buy now: the cart opens with only this item ticked.
     document.getElementById("buy-now").addEventListener("click", () => {
       if (addItem()) location.href = `cart.html?buy=${product.id}`;
     });

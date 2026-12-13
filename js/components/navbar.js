@@ -1,5 +1,4 @@
 class Navbar {
-  // Hex-nut mark, also used by the footer.
   static mark = `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="#ffc107"/><circle cx="16" cy="16" r="6" fill="#12263f"/></svg>`;
 
   static html() {

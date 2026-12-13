@@ -2,8 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict Yg8bBcfymJRjtnkVgRBSNQdcnNAgciHbEFvhRh7ODdxYoxKJo5fQhpnzlQqSWtY
-
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
 
@@ -1202611,6 +1202609,3 @@ GRANT ALL ON PROCEDURE public.sp_register_customer(IN p_customer_name character 
 INSERT INTO public.user_accounts (user_id, customer_id, username, password_hash, account_role)
 VALUES (1, NULL, 'admin', '$2b$10$3OUcqEuKluFLmyAAcpys4ugu5HVWMzryLLk8TDE/6F0apgUF9DRpi', 'ADMIN')
 ON CONFLICT DO NOTHING;
-
-\unrestrict Yg8bBcfymJRjtnkVgRBSNQdcnNAgciHbEFvhRh7ODdxYoxKJo5fQhpnzlQqSWtY
-

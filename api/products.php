@@ -2,7 +2,6 @@
 require __DIR__ . '/db.php';
 $conn = db();
 
-// Admin: add, edit or delete a product (the admin page posts here).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireAdmin();
     $data = input();

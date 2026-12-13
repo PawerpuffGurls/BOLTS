@@ -23,15 +23,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $params[] = $user['customerId'];
     }
 
-    $orders = query(
-        "SELECT o.order_id AS id, o.order_date AS date, o.status, o.total_amount AS total,
-                (SELECT string_agg(p.product_name || ' × ' || i.quantity, ', ')
-                 FROM order_items i JOIN products p USING (product_id)
-                 WHERE i.order_id = o.order_id) AS items
-         FROM orders o " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
-         ORDER BY o.order_id DESC $limit",
-        $params
-    )->fetchAll();
+    $conn = db();
+
+    $conn->beginTransaction();
+
+    try {
+        $stmt = $conn->prepare(
+            "CALL sp_get_customer_orders(?, 'orders_cursor')"
+        );
+
+        $stmt->execute([$user['customerId']]);
+        $stmt->closeCursor();
+
+        $orders = $conn->query(
+            'FETCH ALL FROM "orders_cursor"'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $conn->commit();
+    } catch (PDOException $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+
+        throw $e;
+    }
 
     $hasNext = $limit && count($orders) > PAGE_SIZE;
     respond(['orders' => $limit ? array_slice($orders, 0, PAGE_SIZE) : $orders, 'hasNext' => $hasNext]);
@@ -66,7 +81,6 @@ foreach ($items as $productId => $qty) {
         fail('Invalid quantity.');
     }
 
-    // Stock is deducted by the database when an admin marks the order PAID; here it is only checked.
     $product = query('SELECT unit_price, stock_qty FROM products WHERE product_id = ?', [(int) $productId])->fetch();
 
     if (!$product || $product['stock_qty'] < $qty) {
