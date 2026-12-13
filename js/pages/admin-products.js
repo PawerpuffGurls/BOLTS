@@ -1,14 +1,24 @@
 const rows = document.getElementById("rows");
 const productForm = new ProductForm("product-form", "product-modal");
 
+const LOW_STOCK_LIMIT = 10;
+
+function stockStatus(stock) {
+  if (stock <= 0) return { label: "Out of stock", color: "text-bg-danger" };
+  if (stock <= LOW_STOCK_LIMIT) return { label: "Low stock", color: "text-bg-warning" };
+  return { label: "In stock", color: "text-bg-success" };
+}
+
 function rowHtml(p) {
+  const status = stockStatus(p.stock);
   return `
-    <tr>
+    <tr class="${p.stock <= 0 ? "table-danger" : ""}">
       <td>${escapeHtml(p.itemNo)}</td>
       <td>${escapeHtml(p.name)}</td>
       <td>${escapeHtml(p.category)}</td>
       <td class="text-end">${money(p.price)}</td>
-      <td class="text-end"><span class="badge ${stockColor(p.stock)}">${p.stock.toLocaleString()}</span></td>
+      <td class="text-end">${p.stock.toLocaleString()}</td>
+      <td class="text-end"><span class="badge ${status.color}">${status.label}</span></td>
       <td class="text-end text-nowrap">
         <button class="btn btn-sm btn-outline-primary" data-edit="${p.id}">Edit</button>
         <button class="btn btn-sm btn-outline-danger" data-delete="${p.id}">Delete</button>
