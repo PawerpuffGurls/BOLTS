@@ -70,27 +70,30 @@ if (!is_array($items) || !$items) {
 }
 ksort($items);
 
-db()->beginTransaction();
-$orderId = query(
-    "INSERT INTO orders (customer_id, order_date, status) VALUES (?, CURRENT_DATE, 'PENDING') RETURNING order_id",
-    [$user['customerId']]
-)->fetchColumn();
+$conn = db();
+$conn->beginTransaction();
 
-foreach ($items as $productId => $qty) {
-    if (!is_int($qty) || $qty < 1) {
-        fail('Invalid quantity.');
-    }
-
-    $product = query('SELECT unit_price, stock_qty FROM products WHERE product_id = ?', [(int) $productId])->fetch();
-
-    if (!$product || $product['stock_qty'] < $qty) {
-        fail('Not enough stock for one of the items in your cart.');
-    }
-    $price = $product['unit_price'];
-    query(
-        'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)',
-        [$orderId, (int) $productId, $qty, $price]
+try {
+    $stmt = $conn->prepare(
+        "CALL sp_create_order(?, ?::JSONB, NULL)"
     );
+
+    $stmt->execute([
+        $user['customerId'],
+        json_encode($items)
+    ]);
+
+    $orderId = $stmt->fetchColumn();
+    $stmt->closeCursor();
+
+    $conn->commit();
+
+    respond(['id' => (int) $orderId]);
+
+} catch (PDOException $e) {
+    if ($conn->inTransaction()) {
+        $conn->rollBack();
+    }
+
+    fail($e->getMessage(), 400);
 }
-db()->commit();
-respond(['id' => (int) $orderId]);
