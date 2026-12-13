@@ -52,6 +52,8 @@ document.body.insertAdjacentHTML(
 );
 
 Promise.all([Products.load(), api("api/auth.php")]).then(([, { user }]) => {
+  Cart.useUser(user);
+
   signedIn = !!user;
   const isAdmin = user?.role === "ADMIN";
   product = Products.find(new URLSearchParams(location.search).get("id"));

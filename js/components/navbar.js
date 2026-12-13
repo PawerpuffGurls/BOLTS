@@ -39,8 +39,12 @@ class Navbar {
 
   static async showUser() {
     const { user } = await api("api/auth.php");
+
+    Cart.useUser(user);
+    this.updateCount();
+
     const isAdmin = user?.role === "ADMIN";
-    
+
     document.getElementById("home-item").classList.toggle("d-none", isAdmin);
 
     if (document.body.hasAttribute("data-admin") && !isAdmin)
@@ -76,11 +80,11 @@ class Navbar {
     const page = location.pathname.split("/").pop() || "index.html";
 
     document.getElementById("navbar").innerHTML = this.html();
-    
+
     if (page === "index.html")
       document.getElementById("home-item").classList.add("d-none");
     this.markActive();
-    this.updateCount();
+    this.showUser();
     this.showUser();
     document.addEventListener("cartchange", () => this.updateCount());
   }

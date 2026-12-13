@@ -136,4 +136,9 @@ cartEl.addEventListener("click", (e) => {
   if (e.target.id === "place") placeOrder(e.target);
 });
 
-Products.load().then(render);
+Promise.all([Products.load(), api("api/auth.php")]).then(
+  ([, { user }]) => {
+    Cart.useUser(user);
+    render();
+  },
+);

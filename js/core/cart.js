@@ -1,6 +1,17 @@
 class Cart {
+  static storageKey = "cart_guest";
+
+  static useUser(user) {
+    this.storageKey =
+      user?.role === "CUSTOMER" && user.customerId
+        ? `cart_user_${user.customerId}`
+        : "cart_guest";
+
+    document.dispatchEvent(new Event("cartchange"));
+  }
+
   static items() {
-    return Store.get("cart", {});
+    return Store.get(this.storageKey, {});
   }
 
   static count() {
@@ -13,7 +24,7 @@ class Cart {
     if (qty > 0) items[id] = qty;
     else delete items[id];
 
-    Store.set("cart", items);
+    Store.set(this.storageKey, items);
     document.dispatchEvent(new Event("cartchange"));
   }
 
@@ -22,7 +33,7 @@ class Cart {
   }
 
   static clear() {
-    Store.set("cart", {});
+    Store.set(this.storageKey, {});
     document.dispatchEvent(new Event("cartchange"));
   }
 
