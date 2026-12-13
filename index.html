@@ -24,20 +24,27 @@
           Find a fastener. See if it's in stock.
         </h1>
         <form
-          action="products.html"
+          id ="searchForm" 
           class="input-group input-group-lg mt-4 shadow"
           style="max-width: 720px"
         >
           <input
+            type="search"
             name="q"
+            id="searchInput"
             class="form-control"
             placeholder="Search by name or item number"
             aria-label="Search products"
           />
-          <button class="btn btn-warning fw-semibold px-4">Search</button>
+          <button type="submit" class="btn btn-warning fw-semibold px-4">Search</button>
         </form>
       </div>
     </section>
+
+<div class="container pt-4" id="searchResultsSection" hidden>
+  <h2 class="h4">Search Results</h2>
+  <div class="row g-3" id="searchResults"></div>
+</div>
 
     <div class="container py-4">
       <h2 class="h4">Shop by category</h2>
