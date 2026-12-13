@@ -87,7 +87,7 @@ rows.addEventListener("click", async (e) => {
     } catch (error) {
       console.error("Delete product error:", error);
 
-      showError(error);
+      alert(error.message);
 
       button.disabled = false;
     }
