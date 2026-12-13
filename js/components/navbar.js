@@ -40,6 +40,8 @@ class Navbar {
   static async showUser() {
     const { user } = await api("api/auth.php");
     const isAdmin = user?.role === "ADMIN";
+    
+    document.getElementById("home-item").classList.toggle("d-none", isAdmin);
 
     if (document.body.hasAttribute("data-admin") && !isAdmin)
       return location.replace("login.html");
