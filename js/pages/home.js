@@ -31,22 +31,18 @@ Products.load().then(() => {
     const searchResults =
       document.getElementById("searchResults");
 
-    // Search functionality
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
 
       const query = searchInput.value.trim();
 
-      // Empty search
       if (!query) {
         searchResultsSection.hidden = true;
         return;
       }
 
-      // Find matching products
       const results = Products.search(query);
 
-      // Show search results section
       searchResultsSection.hidden = false;
 
       if (results.length > 0) {
@@ -63,7 +59,6 @@ Products.load().then(() => {
         `;
       }
 
-      // Scroll to search results
       searchResultsSection.scrollIntoView({
         behavior: "smooth",
         block: "start",
