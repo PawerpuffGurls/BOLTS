@@ -349,13 +349,33 @@ BEGIN
 END;
 $$;
 
-
 ALTER PROCEDURE public.sp_create_order(IN p_customer_id integer) OWNER TO postgres;
 
 --
 -- TOC entry 264 (class 1255 OID 41760)
 -- Name: sp_create_order(integer, jsonb, integer); Type: PROCEDURE; Schema: public; Owner: postgres
 --
+
+CREATE OR REPLACE PROCEDURE sp_get_user_for_login(
+    IN p_email VARCHAR(50),
+    IN p_result REFCURSOR
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    OPEN p_result FOR
+        SELECT
+            u.customer_id,
+            u.password_hash,
+            u.account_role
+        FROM user_accounts u
+        LEFT JOIN customers c
+            ON c.customer_id = u.customer_id
+        WHERE LOWER(u.username) = LOWER(p_email)
+           OR LOWER(c.email) = LOWER(p_email)
+        LIMIT 1;
+END;
+$$;
 
 CREATE PROCEDURE public.sp_create_order(IN p_customer_id integer, IN p_items jsonb, INOUT p_order_id integer DEFAULT NULL::integer)
     LANGUAGE plpgsql
@@ -645,19 +665,58 @@ ALTER PROCEDURE public.sp_get_customer_orders(IN p_customer_id integer, IN p_ord
 -- Name: sp_register_customer(character varying, character varying, text); Type: PROCEDURE; Schema: public; Owner: postgres
 --
 
-CREATE PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text)
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-    v_customer_id integer;
-BEGIN
-    INSERT INTO public.customers (customer_name, email, date_registered)
-    VALUES (p_customer_name, p_email, CURRENT_DATE)
-    RETURNING customer_id INTO v_customer_id;
 
-    CALL public.sp_create_user_login(v_customer_id, p_email, p_password_hash);
+CREATE OR REPLACE PROCEDURE sp_register_customer(
+    IN p_customer_name VARCHAR(100),
+    IN p_email VARCHAR(50),
+    IN p_password_hash TEXT,
+    INOUT p_customer_id INTEGER
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+
+    IF p_customer_name IS NULL OR TRIM(p_customer_name) = '' THEN
+        RAISE EXCEPTION 'Customer name cannot be empty.';
+    END IF;
+
+    IF p_email IS NULL OR TRIM(p_email) = '' THEN
+        RAISE EXCEPTION 'Email cannot be empty.';
+    END IF;
+
+    IF p_password_hash IS NULL OR TRIM(p_password_hash) = '' THEN
+        RAISE EXCEPTION 'Password cannot be empty.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM customers
+        WHERE LOWER(email) = LOWER(TRIM(p_email))
+    ) THEN
+        RAISE EXCEPTION 'Email is already registered.';
+    END IF;
+
+    INSERT INTO customers (
+        customer_name,
+        email,
+        date_registered
+    )
+    VALUES (
+        TRIM(p_customer_name),
+        LOWER(TRIM(p_email)),
+        CURRENT_DATE
+    )
+    RETURNING customer_id INTO p_customer_id;
+
+    CALL sp_create_user_login(
+        p_customer_id,
+        LOWER(TRIM(p_email)),
+        p_password_hash
+    );
+
 END;
 $$;
+
 
 
 ALTER PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text) OWNER TO postgres;

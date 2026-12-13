@@ -11,7 +11,6 @@ $name = trim((string) ($data['name'] ?? ''));
 $email = strtolower(trim((string) ($data['email'] ?? '')));
 $password = (string) ($data['password'] ?? '');
 
-// Validate inputs
 if ($name === '' || strlen($name) > 100) {
     fail('Please enter a valid name.');
 }
@@ -26,35 +25,45 @@ if (strlen($password) < 8) {
 
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
+$conn = db();
+
 try {
 
-    db()->beginTransaction();
+    $conn->beginTransaction();
 
-    $stmt = query(
-        'CALL sp_register_customer(?, ?, ?)',
-        [$name, $email, $passwordHash]
+    $stmt = $conn->prepare(
+        'CALL sp_register_customer(?, ?, ?, NULL::INTEGER)'
     );
+
+    $stmt->execute([
+        $name,
+        $email,
+        $passwordHash
+    ]);
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $stmt->closeCursor();
 
-    $customer = query(
-        'SELECT customer_id
-         FROM customers
-         WHERE LOWER(email) = LOWER(?)',
-        [$email]
-    )->fetch();
-
-    if (!$customer) {
-        throw new RuntimeException('Customer registration failed.');
+    if (
+        !$result ||
+        !isset($result['p_customer_id']) ||
+        !$result['p_customer_id']
+    ) {
+        throw new RuntimeException(
+            'Customer ID was not returned by the procedure.'
+        );
     }
 
-    db()->commit();
+        $customerId = (int) $result['p_customer_id'];
+
+    $conn->commit();
 
     session_regenerate_id(true);
 
     $_SESSION['user'] = [
         'role' => 'CUSTOMER',
-        'customerId' => (int) $customer['customer_id']
+        'customerId' => $customerId
     ];
 
     respond([
@@ -63,8 +72,8 @@ try {
     ]);
 } catch (Throwable $e) {
 
-    if (db()->inTransaction()) {
-        db()->rollBack();
+    if ($conn->inTransaction()) {
+        $conn->rollBack();
     }
 
     $state = $e instanceof PDOException

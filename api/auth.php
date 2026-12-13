@@ -22,18 +22,45 @@ $password = (string) ($data['password'] ?? '');
 
 if ($action === 'login') {
 
-    $row = query(
-        'SELECT u.customer_id, u.password_hash, u.account_role
-         FROM user_accounts u LEFT JOIN customers c USING (customer_id)
-         WHERE u.username = ? OR c.email = ?',
-        [$email, $email]
-    )->fetch();
-
-    if (!$row || !password_verify($password, $row['password_hash'])) {
-        fail('Wrong email or password.', 401);
+if ($email === '' || $password === '') {
+        fail('Email and password are required.');
     }
-    signIn($row);
+
+    $conn = db();
+    $conn->beginTransaction();
+
+    try {
+        $stmt = $conn->prepare(
+            "CALL sp_get_user_for_login(?, 'login_cursor')"
+        );
+
+        $stmt->execute([$email]);
+        $stmt->closeCursor();
+
+        $row = $conn->query(
+            'FETCH ALL FROM "login_cursor"'
+        )->fetch(PDO::FETCH_ASSOC);
+
+        $conn->query('CLOSE "login_cursor"');
+        $conn->commit();
+
+        if (!$row || !password_verify($password, $row['password_hash'])) {
+            fail('Wrong email or password.', 401);
+        }
+
+        signIn($row);
+
+    } catch (Throwable $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+
+        error_log('Login Error: ' . $e->getMessage());
+
+        fail('Login failed. Please try again.', 500);
+    }
 }
+
 
 if ($action === 'register') {
     $name = trim((string) ($data['name'] ?? ''));
@@ -45,16 +72,49 @@ if ($action === 'register') {
         fail('Enter a name, a valid email (up to 50 characters) and a password of 8 or more characters.');
     }
 
-    db()->beginTransaction();
-    $id = query(
-        'INSERT INTO customers (customer_name, email, date_registered)
-         VALUES (?, ?, CURRENT_DATE) RETURNING customer_id',
-        [$name, $email]
-    )->fetchColumn();
-    query('CALL sp_create_user_login(?, ?, ?)', [$id, $email, password_hash($password, PASSWORD_DEFAULT)]);
-    db()->commit();
+    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-    signIn(['account_role' => 'CUSTOMER', 'customer_id' => $id]);
+$conn = db();
+$conn->beginTransaction();
+
+try {
+    $stmt = $conn->prepare(
+            'CALL sp_register_customer(?, ?, ?, NULL::INTEGER)'
+    );
+
+    $stmt->execute([
+        $name,
+        $email,
+        $passwordHash
+    ]);
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt->closeCursor();
+
+    if (!$result || !isset($result['p_customer_id'])) {
+            throw new RuntimeException(
+                'Customer ID was not returned.'
+            );
+        }
+
+    $id = (int) $result['p_customer_id'];
+
+    $conn->commit();
+
+    signIn([
+            'account_role' => 'CUSTOMER',
+            'customer_id' => $id
+        ]);
+
+} catch (Throwable $e) {
+    if ($conn->inTransaction()) {
+        $conn->rollBack();
+    }
+
+     error_log('Registration Error: ' . $e->getMessage());
+
+        fail('Registration failed. Please check your information.', 400);
+    }
 }
 
 if ($action === 'logout') {
