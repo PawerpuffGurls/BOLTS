@@ -85,7 +85,6 @@ class Navbar {
       document.getElementById("home-item").classList.add("d-none");
     this.markActive();
     this.showUser();
-    this.showUser();
     document.addEventListener("cartchange", () => this.updateCount());
   }
 }
