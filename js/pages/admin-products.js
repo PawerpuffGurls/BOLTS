@@ -45,4 +45,9 @@ productForm.onSave(async (values) => {
   render();
 });
 
-Promise.all([Products.load(), loadCategories()]).then(render);
+Promise.all([Products.load(), loadCategories()]).then(() => {
+  render();
+  const id = new URLSearchParams(location.search).get("edit");
+  const product = id && Products.find(id);
+  if (product) productForm.open(product);
+});

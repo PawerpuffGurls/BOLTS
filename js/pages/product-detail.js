@@ -18,13 +18,42 @@ function addItem() {
   return true;
 }
 
+let signedIn = false;
+
+function askToLogIn() {
+  const el = document.getElementById("login-modal");
+  bootstrap.Modal.getOrCreateInstance(el).show();
+}
+
 function addToCart(e) {
   e.preventDefault();
+  if (!signedIn) return askToLogIn();
   if (addItem())
     showMessage(`Added to cart. <a href="cart.html">View cart</a>`, "success");
 }
 
-Products.load().then(() => {
+document.body.insertAdjacentHTML(
+  "beforeend",
+  `<div class="modal fade" id="login-modal" tabindex="-1" aria-labelledby="login-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="login-modal-title">Log in to continue</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">You need to be logged in to add items to your cart.</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <a href="login.html" class="btn btn-primary">Log in</a>
+        </div>
+      </div>
+    </div>
+  </div>`,
+);
+
+Promise.all([Products.load(), api("api/auth.php")]).then(([, { user }]) => {
+  signedIn = !!user;
+  const isAdmin = user?.role === "ADMIN";
   product = Products.find(new URLSearchParams(location.search).get("id"));
 
   if (!product) {
@@ -43,10 +72,18 @@ Products.load().then(() => {
     form.qty.max = product.stock;
     form.addEventListener("submit", addToCart);
     document.getElementById("buy-now").addEventListener("click", () => {
+      if (!signedIn) return askToLogIn();
       if (addItem()) location.href = `cart.html?buy=${product.id}`;
     });
     form
       .querySelectorAll("input, button")
       .forEach((el) => (el.disabled = product.stock <= 0));
+
+    if (isAdmin) {
+      form.remove();
+      const edit = document.getElementById("edit-product");
+      edit.href = `admin-products.html?edit=${product.id}`;
+      edit.hidden = false;
+    }
   }
 });
