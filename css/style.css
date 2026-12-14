@@ -56,13 +56,11 @@
   background-color: #fff;
 }
 
-/* Shared tokens */
 :root {
   --bpf-navy: #12263f;
   --bpf-amber: #ffc107;
 }
 
-/* Navbar: navy bar, amber underline marks the current page */
 .bpf-nav {
   background: var(--bpf-navy);
   padding-block: 0;
@@ -88,7 +86,6 @@
   border-bottom-color: var(--bpf-amber);
 }
 
-/* Login and register: navy panel with a large nut, form on white */
 .auth {
   max-width: 920px;
 }
@@ -113,12 +110,10 @@
     no-repeat center / contain;
 }
 
-/* Footer */
 .bpf-footer {
   background: var(--bpf-navy);
 }
 
-/* Logged-in visitors do not need the footer login links. */
 .signed-in .guest-link {
   display: none;
 }
