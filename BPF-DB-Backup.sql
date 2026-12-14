@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict zWPR2Jj9gqGtvbefkPwWbXYOzmJghOgcRvQ8PjfuexjOqvXePTWBMelQTg1CHSZ
+\restrict WXmdiYbi47uUT3BOZazONrjw6LtHkjKNckq1dLesoJyQfqN34g8H4IECSparq6g
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
 
--- Started on 2026-12-14 00:12:18
+-- Started on 2026-12-14 12:19:58
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -22,7 +22,7 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- TOC entry 250 (class 1255 OID 41614)
+-- TOC entry 253 (class 1255 OID 17635)
 -- Name: fn_adjust_product_stock(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -66,7 +66,7 @@ $$;
 ALTER FUNCTION public.fn_adjust_product_stock() OWNER TO postgres;
 
 --
--- TOC entry 254 (class 1255 OID 41615)
+-- TOC entry 259 (class 1255 OID 17636)
 -- Name: fn_audit_order_status(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -99,7 +99,79 @@ $$;
 ALTER FUNCTION public.fn_audit_order_status() OWNER TO postgres;
 
 --
--- TOC entry 267 (class 1255 OID 41766)
+-- TOC entry 272 (class 1255 OID 17844)
+-- Name: fn_audit_product_changes(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_audit_product_changes() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+
+BEGIN
+
+    IF TG_OP = 'INSERT' THEN
+
+        INSERT INTO product_audit (
+            product_item_no,
+            action,
+            new_data
+        )
+        VALUES (
+            NEW.item_no,
+            'INSERT',
+            to_jsonb(NEW)
+        );
+
+        RETURN NEW;
+
+    ELSIF TG_OP = 'UPDATE' THEN
+
+        IF to_jsonb(OLD) IS NOT DISTINCT FROM to_jsonb(NEW) THEN
+            RETURN NEW;
+        END IF;
+
+        INSERT INTO product_audit (
+            product_item_no,
+            action,
+            old_data,
+            new_data
+        )
+        VALUES (
+            NEW.item_no,
+            'UPDATE',
+            to_jsonb(OLD),
+            to_jsonb(NEW)
+        );
+
+        RETURN NEW;
+
+    ELSIF TG_OP = 'DELETE' THEN
+
+        INSERT INTO product_audit (
+            product_item_no,
+            action,
+            old_data
+        )
+        VALUES (
+            OLD.item_no,
+            'DELETE',
+            to_jsonb(OLD)
+        );
+
+        RETURN OLD;
+
+    END IF;
+
+    RETURN NULL;
+
+END;
+$$;
+
+
+ALTER FUNCTION public.fn_audit_product_changes() OWNER TO postgres;
+
+--
+-- TOC entry 238 (class 1255 OID 17784)
 -- Name: fn_count_order_items(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -115,7 +187,7 @@ $$;
 ALTER FUNCTION public.fn_count_order_items(p_order_id integer) OWNER TO postgres;
 
 --
--- TOC entry 268 (class 1255 OID 41767)
+-- TOC entry 271 (class 1255 OID 17785)
 -- Name: fn_get_admin_orders(character varying, integer, integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -129,15 +201,12 @@ CREATE FUNCTION public.fn_get_admin_orders(p_status character varying DEFAULT NU
         o.status,
         o.total_amount,
         fn_count_order_items(o.order_id) AS items
-
     FROM orders o
     JOIN customers c
         ON o.customer_id = c.customer_id
-
     WHERE
         p_status IS NULL
         OR o.status = p_status
-
     ORDER BY o.order_id DESC
     LIMIT p_limit
     OFFSET p_offset;
@@ -147,7 +216,7 @@ $$;
 ALTER FUNCTION public.fn_get_admin_orders(p_status character varying, p_limit integer, p_offset integer) OWNER TO postgres;
 
 --
--- TOC entry 237 (class 1255 OID 41758)
+-- TOC entry 237 (class 1255 OID 17782)
 -- Name: fn_get_order_items(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -170,7 +239,7 @@ $$;
 ALTER FUNCTION public.fn_get_order_items(p_order_id integer) OWNER TO postgres;
 
 --
--- TOC entry 251 (class 1255 OID 41616)
+-- TOC entry 254 (class 1255 OID 17637)
 -- Name: fn_get_products_by_id(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -193,7 +262,7 @@ $$;
 ALTER FUNCTION public.fn_get_products_by_id(p_product_id integer) OWNER TO postgres;
 
 --
--- TOC entry 252 (class 1255 OID 41617)
+-- TOC entry 255 (class 1255 OID 17638)
 -- Name: fn_get_products_by_type(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -216,7 +285,7 @@ $$;
 ALTER FUNCTION public.fn_get_products_by_type(p_type_id integer) OWNER TO postgres;
 
 --
--- TOC entry 253 (class 1255 OID 41618)
+-- TOC entry 256 (class 1255 OID 17639)
 -- Name: fn_order_summary(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -245,7 +314,7 @@ $$;
 ALTER FUNCTION public.fn_order_summary(p_customer_id integer) OWNER TO postgres;
 
 --
--- TOC entry 233 (class 1255 OID 41619)
+-- TOC entry 235 (class 1255 OID 17640)
 -- Name: fn_search_products(character varying); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -271,7 +340,7 @@ $$;
 ALTER FUNCTION public.fn_search_products(p_keyword character varying) OWNER TO postgres;
 
 --
--- TOC entry 234 (class 1255 OID 41620)
+-- TOC entry 236 (class 1255 OID 17641)
 -- Name: fn_total_order_amount(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -287,679 +356,11 @@ $$;
 ALTER FUNCTION public.fn_total_order_amount(p_customer_id integer) OWNER TO postgres;
 
 --
--- TOC entry 264 (class 1255 OID 41761)
+-- TOC entry 260 (class 1255 OID 17642)
 -- Name: fn_update_order_total(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
 CREATE FUNCTION public.fn_update_order_total() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF TG_OP = 'DELETE' THEN
-
-        UPDATE orders
-        SET total_amount = (
-            SELECT COALESCE(SUM(quantity * unit_price), 0)
-            FROM order_items
-            WHERE order_id = OLD.order_id
-        )
-        WHERE order_id = OLD.order_id;
-
-        RETURN OLD;
-
-    ELSIF TG_OP = 'UPDATE' THEN
-
-        -- Recalculate old order
-        UPDATE orders
-        SET total_amount = (
-            SELECT COALESCE(SUM(quantity * unit_price), 0)
-            FROM order_items
-            WHERE order_id = OLD.order_id
-        )
-        WHERE order_id = OLD.order_id;
-
-        -- Recalculate new order
-        UPDATE orders
-        SET total_amount = (
-            SELECT COALESCE(SUM(quantity * unit_price), 0)
-            FROM order_items
-            WHERE order_id = NEW.order_id
-        )
-        WHERE order_id = NEW.order_id;
-
-        RETURN NEW;
-
-    ELSE
-
-        UPDATE orders
-        SET total_amount = (
-            SELECT COALESCE(SUM(quantity * unit_price), 0)
-            FROM order_items
-            WHERE order_id = NEW.order_id
-        )
-        WHERE order_id = NEW.order_id;
-
-        RETURN NEW;
-
-    END IF;
-END;
-$$;
-
-
-ALTER FUNCTION public.fn_update_order_total() OWNER TO postgres;
-
---
--- TOC entry 249 (class 1255 OID 41622)
--- Name: fn_user_account(integer); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION public.fn_user_account(p_customer_id integer) RETURNS TABLE(customer_id integer, customer_name character varying, email character varying, city character varying, date_registered date)
-    LANGUAGE sql
-    AS $$
-    SELECT
-        c.customer_id,
-        c.customer_name,
-        c.email,
-        c.city,
-        c.date_registered
-    FROM customers c
-    WHERE c.customer_id = p_customer_id;
-$$;
-
-
-ALTER FUNCTION public.fn_user_account(p_customer_id integer) OWNER TO postgres;
-
---
--- TOC entry 255 (class 1255 OID 41623)
--- Name: sp_create_order(integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_create_order(IN p_customer_id integer)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM customers
-        WHERE customer_id = p_customer_id
-    ) THEN
-        RAISE EXCEPTION
-            'Customer ID % does not exist.',
-            p_customer_id;
-    END IF;
-
-    INSERT INTO orders (
-        customer_id,
-        order_date,
-        status,
-        total_amount
-    )
-    VALUES (
-        p_customer_id,
-        CURRENT_DATE,
-        'PENDING',
-        0
-    );
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_create_order(IN p_customer_id integer) OWNER TO postgres;
-
---
--- TOC entry 263 (class 1255 OID 41760)
--- Name: sp_create_order(integer, jsonb, integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_create_order(IN p_customer_id integer, IN p_items jsonb, INOUT p_order_id integer DEFAULT NULL::integer)
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-    v_item RECORD;
-    v_product_id INTEGER;
-    v_qty INTEGER;
-    v_price NUMERIC(12,2);
-    v_stock INTEGER;
-    v_total NUMERIC(12,2) := 0;
-BEGIN
-    -- Validate customer
-    IF NOT EXISTS (
-        SELECT 1
-        FROM customers
-        WHERE customer_id = p_customer_id
-    ) THEN
-        RAISE EXCEPTION
-            'Customer ID % does not exist.',
-            p_customer_id;
-    END IF;
-
-    -- Validate cart
-    IF p_items IS NULL
-       OR jsonb_typeof(p_items) <> 'object'
-       OR p_items = '{}'::JSONB THEN
-        RAISE EXCEPTION 'Your cart is empty.';
-    END IF;
-
-    -- Create order
-    INSERT INTO orders (
-        customer_id,
-        order_date,
-        status,
-        total_amount
-    )
-    VALUES (
-        p_customer_id,
-        CURRENT_DATE,
-        'PENDING',
-        0
-    )
-    RETURNING order_id INTO p_order_id;
-
-    -- Process cart items
-    FOR v_item IN
-        SELECT key, value
-        FROM jsonb_each_text(p_items)
-    LOOP
-        v_product_id := v_item.key::INTEGER;
-        v_qty := v_item.value::INTEGER;
-
-        IF v_qty < 1 THEN
-            RAISE EXCEPTION 'Invalid quantity.';
-        END IF;
-
-        SELECT unit_price, stock_qty
-        INTO v_price, v_stock
-        FROM products
-        WHERE product_id = v_product_id
-        FOR UPDATE;
-
-        IF NOT FOUND OR v_stock < v_qty THEN
-            RAISE EXCEPTION 'Not enough stock for one of the items in your cart.';
-        END IF;
-
-        INSERT INTO order_items (
-            order_id,
-            product_id,
-            quantity,
-            unit_price
-        )
-        VALUES (
-            p_order_id,
-            v_product_id,
-            v_qty,
-            v_price
-        );
-
-        v_total := v_total + (v_price * v_qty);
-    END LOOP;
-
-    -- Update order total
-    UPDATE orders
-    SET total_amount = v_total
-    WHERE order_id = p_order_id;
-
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_create_order(IN p_customer_id integer, IN p_items jsonb, INOUT p_order_id integer) OWNER TO postgres;
-
---
--- TOC entry 262 (class 1255 OID 41756)
--- Name: sp_create_product(character varying, character varying, integer, character varying, numeric, integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF p_item_no IS NULL OR TRIM(p_item_no) = '' THEN
-        RAISE EXCEPTION 'Item number cannot be empty.';
-    END IF;
-    IF p_product_name IS NULL OR TRIM(p_product_name) = '' THEN
-        RAISE EXCEPTION 'Product name cannot be empty.';
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM public.product_types WHERE type_id = p_type_id) THEN
-        RAISE EXCEPTION 'Product type ID % does not exist.', p_type_id;
-    END IF;
-    IF p_unit_price IS NULL OR p_unit_price < 0 THEN
-        RAISE EXCEPTION 'Invalid unit price.';
-    END IF;
-    IF p_stock_qty IS NULL OR p_stock_qty < 0 THEN
-        RAISE EXCEPTION 'Invalid stock quantity.';
-    END IF;
-    INSERT INTO public.products (item_no, product_name, type_id, image_path, unit_price, stock_qty)
-    VALUES (p_item_no, p_product_name, p_type_id, p_image_path, p_unit_price, p_stock_qty);
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer) OWNER TO postgres;
-
---
--- TOC entry 256 (class 1255 OID 41624)
--- Name: sp_create_user_login(integer, character varying, text); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_create_user_login(IN p_customer_id integer, IN p_username character varying, IN p_password_hash text)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM customers
-        WHERE customer_id = p_customer_id
-    ) THEN
-        RAISE EXCEPTION
-            'Customer ID % does not exist.',
-            p_customer_id;
-    END IF;
-
-    IF p_username IS NULL OR TRIM(p_username) = '' THEN
-        RAISE EXCEPTION 'Username cannot be empty.';
-    END IF;
-
-    IF p_password_hash IS NULL OR TRIM(p_password_hash) = '' THEN
-        RAISE EXCEPTION 'Password hash cannot be empty.';
-    END IF;
-
-    INSERT INTO user_accounts (
-        customer_id,
-        username,
-        password_hash,
-        account_role
-    )
-    VALUES (
-        p_customer_id,
-        p_username,
-        p_password_hash,
-        'CUSTOMER'
-    );
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_create_user_login(IN p_customer_id integer, IN p_username character varying, IN p_password_hash text) OWNER TO postgres;
-
---
--- TOC entry 257 (class 1255 OID 41625)
--- Name: sp_delete_product(integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_delete_product(IN p_product_id integer)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM products
-        WHERE product_id = p_product_id
-    ) THEN
-        RAISE EXCEPTION
-            'Product ID % does not exist.',
-            p_product_id;
-    END IF;
-
-    IF EXISTS (
-        SELECT 1
-        FROM order_items
-        WHERE product_id = p_product_id
-    ) THEN
-        RAISE EXCEPTION
-            'Cannot delete product ID % because it is associated with an order.',
-            p_product_id;
-    END IF;
-
-    DELETE FROM products
-    WHERE product_id = p_product_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_delete_product(IN p_product_id integer) OWNER TO postgres;
-
---
--- TOC entry 265 (class 1255 OID 41763)
--- Name: sp_get_all_orders(character varying, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_all_orders(IN p_status character varying, IN p_limit integer, IN p_offset integer, INOUT p_orders_cursor refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_orders_cursor FOR
-        SELECT *
-        FROM fn_get_admin_orders(
-            p_status,
-            p_limit,
-            p_offset
-        );
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_all_orders(IN p_status character varying, IN p_limit integer, IN p_offset integer, INOUT p_orders_cursor refcursor) OWNER TO postgres;
-
---
--- TOC entry 261 (class 1255 OID 41755)
--- Name: sp_get_all_product_types(refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_cursor FOR
-        SELECT type_id, type_name FROM public.product_types ORDER BY type_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor) OWNER TO postgres;
-
---
--- TOC entry 260 (class 1255 OID 41754)
--- Name: sp_get_all_products(refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_cursor FOR
-        SELECT p.product_id, p.item_no, p.product_name, p.type_id, t.type_name,
-               p.image_path, p.unit_price, p.stock_qty
-        FROM public.products p
-        JOIN public.product_types t ON t.type_id = p.type_id
-        ORDER BY p.product_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor) OWNER TO postgres;
-
---
--- TOC entry 271 (class 1255 OID 41759)
--- Name: sp_get_customer_orders(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_customer_orders(IN p_customer_id integer, IN p_orders_cursor refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_orders_cursor FOR
-        SELECT
-            o.order_id AS id,
-            o.order_date AS date,
-            o.status,
-            o.total_amount AS total,
-            COALESCE(
-                (
-                    SELECT json_agg(
-                        json_build_object(
-                            'product_name', oi.product_name,
-                            'unit_price', oi.unit_price,
-                            'quantity', oi.quantity,
-                            'subtotal', oi.subtotal
-                        )
-                    )
-                    FROM fn_get_order_items(o.order_id) oi
-                ),
-                '[]'::JSON
-            ) AS items
-        FROM orders o
-        WHERE o.customer_id = p_customer_id
-        ORDER BY o.order_id DESC;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_customer_orders(IN p_customer_id integer, IN p_orders_cursor refcursor) OWNER TO postgres;
-
---
--- TOC entry 266 (class 1255 OID 41765)
--- Name: sp_get_order_details(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_order_details(IN p_order_id integer, IN p_order_details refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_order_details FOR
-        SELECT
-            o.order_id,
-            o.order_date,
-            o.status,
-            o.total_amount,
-
-            c.customer_name,
-            c.email,
-            c.date_registered,
-
-            oi.product_name,
-            oi.unit_price,
-            oi.quantity,
-            oi.subtotal
-
-        FROM orders o
-
-        JOIN customers c
-            ON c.customer_id = o.customer_id
-
-        LEFT JOIN LATERAL fn_get_order_items(o.order_id) oi
-            ON TRUE
-
-        WHERE o.order_id = p_order_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_order_details(IN p_order_id integer, IN p_order_details refcursor) OWNER TO postgres;
-
---
--- TOC entry 269 (class 1255 OID 41762)
--- Name: sp_get_user_for_login(character varying, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_get_user_for_login(IN p_email character varying, IN p_result refcursor)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    OPEN p_result FOR
-        SELECT
-            u.customer_id,
-            u.password_hash,
-            u.account_role
-        FROM user_accounts u
-        LEFT JOIN customers c
-            ON c.customer_id = u.customer_id
-        WHERE LOWER(u.username) = LOWER(p_email)
-           OR LOWER(c.email) = LOWER(p_email)
-        LIMIT 1;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_get_user_for_login(IN p_email character varying, IN p_result refcursor) OWNER TO postgres;
-
---
--- TOC entry 236 (class 1255 OID 41757)
--- Name: sp_register_customer(character varying, character varying, text); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text)
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-    v_customer_id integer;
-BEGIN
-    INSERT INTO public.customers (customer_name, email, date_registered)
-    VALUES (p_customer_name, p_email, CURRENT_DATE)
-    RETURNING customer_id INTO v_customer_id;
-
-    CALL public.sp_create_user_login(v_customer_id, p_email, p_password_hash);
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text) OWNER TO postgres;
-
---
--- TOC entry 270 (class 1255 OID 41768)
--- Name: sp_register_customer(character varying, character varying, text, integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text, INOUT p_customer_id integer)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-
-    IF p_customer_name IS NULL OR TRIM(p_customer_name) = '' THEN
-        RAISE EXCEPTION 'Customer name cannot be empty.';
-    END IF;
-
-    IF p_email IS NULL OR TRIM(p_email) = '' THEN
-        RAISE EXCEPTION 'Email cannot be empty.';
-    END IF;
-
-    IF p_password_hash IS NULL OR TRIM(p_password_hash) = '' THEN
-        RAISE EXCEPTION 'Password cannot be empty.';
-    END IF;
-
-    IF EXISTS (
-        SELECT 1
-        FROM customers
-        WHERE LOWER(email) = LOWER(TRIM(p_email))
-    ) THEN
-        RAISE EXCEPTION 'Email is already registered.';
-    END IF;
-
-    INSERT INTO customers (
-        customer_name,
-        email,
-        date_registered
-    )
-    VALUES (
-        TRIM(p_customer_name),
-        LOWER(TRIM(p_email)),
-        CURRENT_DATE
-    )
-    RETURNING customer_id INTO p_customer_id;
-
-    CALL sp_create_user_login(
-        p_customer_id,
-        LOWER(TRIM(p_email)),
-        p_password_hash
-    );
-
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text, INOUT p_customer_id integer) OWNER TO postgres;
-
---
--- TOC entry 235 (class 1255 OID 41626)
--- Name: sp_update_order_status(integer, character varying); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_update_order_status(IN p_order_id integer, IN p_status character varying)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM orders
-        WHERE order_id = p_order_id
-    ) THEN
-        RAISE EXCEPTION
-            'Order ID % does not exist.',
-            p_order_id;
-    END IF;
-
-    IF UPPER(p_status) NOT IN (
-        'PENDING', 'PAID', 'PACKAGING', 'SHIPPED'
-    ) THEN
-        RAISE EXCEPTION
-            'Invalid order status: %',
-            p_status;
-    END IF;
-
-    UPDATE orders
-    SET status = UPPER(p_status)
-    WHERE order_id = p_order_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_update_order_status(IN p_order_id integer, IN p_status character varying) OWNER TO postgres;
-
---
--- TOC entry 259 (class 1255 OID 41627)
--- Name: sp_update_products(integer, character varying, character varying, integer, character varying, numeric, integer); Type: PROCEDURE; Schema: public; Owner: postgres
---
-
-CREATE PROCEDURE public.sp_update_products(IN p_product_id integer, IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM products
-        WHERE product_id = p_product_id
-    ) THEN
-        RAISE EXCEPTION
-            'Product ID % does not exist.',
-            p_product_id;
-    END IF;
-
-    IF p_item_no IS NULL OR TRIM(p_item_no) = '' THEN
-        RAISE EXCEPTION 'Item number cannot be empty.';
-    END IF;
-
-    IF p_product_name IS NULL OR TRIM(p_product_name) = '' THEN
-        RAISE EXCEPTION 'Product name cannot be empty.';
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1
-        FROM product_types
-        WHERE type_id = p_type_id
-    ) THEN
-        RAISE EXCEPTION
-            'Product type ID % does not exist.',
-            p_type_id;
-    END IF;
-
-    IF p_unit_price IS NULL OR p_unit_price < 0 THEN
-        RAISE EXCEPTION 'Invalid unit price.';
-    END IF;
-
-    IF p_stock_qty IS NULL OR p_stock_qty < 0 THEN
-        RAISE EXCEPTION 'Invalid stock quantity.';
-    END IF;
-
-    UPDATE products
-    SET
-        item_no = p_item_no,
-        product_name = p_product_name,
-        type_id = p_type_id,
-        image_path = p_image_path,
-        unit_price = p_unit_price,
-        stock_qty = p_stock_qty
-    WHERE product_id = p_product_id;
-END;
-$$;
-
-
-ALTER PROCEDURE public.sp_update_products(IN p_product_id integer, IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer) OWNER TO postgres;
-
---
--- TOC entry 258 (class 1255 OID 41621)
--- Name: trg_update_order_total(); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION public.trg_update_order_total() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -1018,14 +419,581 @@ END;
 $$;
 
 
-ALTER FUNCTION public.trg_update_order_total() OWNER TO postgres;
+ALTER FUNCTION public.fn_update_order_total() OWNER TO postgres;
+
+--
+-- TOC entry 261 (class 1255 OID 17643)
+-- Name: fn_user_account(integer); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fn_user_account(p_customer_id integer) RETURNS TABLE(customer_id integer, customer_name character varying, email character varying, city character varying, date_registered date)
+    LANGUAGE sql
+    AS $$
+    SELECT
+        c.customer_id,
+        c.customer_name,
+        c.email,
+        c.city,
+        c.date_registered
+    FROM customers c
+    WHERE c.customer_id = p_customer_id;
+$$;
+
+
+ALTER FUNCTION public.fn_user_account(p_customer_id integer) OWNER TO postgres;
+
+--
+-- TOC entry 262 (class 1255 OID 17644)
+-- Name: sp_create_order(integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_create_order(IN p_customer_id integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM customers
+        WHERE customer_id = p_customer_id
+    ) THEN
+        RAISE EXCEPTION
+            'Customer ID % does not exist.',
+            p_customer_id;
+    END IF;
+
+    INSERT INTO orders (
+        customer_id,
+        order_date,
+        status,
+        total_amount
+    )
+    VALUES (
+        p_customer_id,
+        CURRENT_DATE,
+        'PENDING',
+        0
+    );
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_create_order(IN p_customer_id integer) OWNER TO postgres;
+
+--
+-- TOC entry 270 (class 1255 OID 17783)
+-- Name: sp_create_order(integer, jsonb, integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_create_order(IN p_customer_id integer, IN p_items jsonb, INOUT p_order_id integer DEFAULT NULL::integer)
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_item RECORD;
+    v_product_id INTEGER;
+    v_qty INTEGER;
+    v_price NUMERIC(12,2);
+    v_stock INTEGER;
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM customers
+        WHERE customer_id = p_customer_id
+    ) THEN
+        RAISE EXCEPTION
+            'Customer ID % does not exist.',
+            p_customer_id;
+    END IF;
+
+    IF p_items IS NULL
+       OR jsonb_typeof(p_items) <> 'object'
+       OR p_items = '{}'::JSONB THEN
+        RAISE EXCEPTION 'Your cart is empty.';
+    END IF;
+
+    INSERT INTO orders (
+        customer_id,
+        order_date,
+        status,
+        total_amount
+    )
+    VALUES (
+        p_customer_id,
+        CURRENT_DATE,
+        'PENDING',
+        0
+    )
+    RETURNING order_id INTO p_order_id;
+
+    FOR v_item IN
+        SELECT key, value
+        FROM jsonb_each_text(p_items)
+    LOOP
+        v_product_id := v_item.key::INTEGER;
+        v_qty := v_item.value::INTEGER;
+
+        IF v_qty < 1 THEN
+            RAISE EXCEPTION 'Invalid quantity.';
+        END IF;
+
+        SELECT unit_price, stock_qty
+        INTO v_price, v_stock
+        FROM products
+        WHERE product_id = v_product_id
+        FOR UPDATE;
+
+        IF NOT FOUND OR v_stock < v_qty THEN
+            RAISE EXCEPTION
+                'Not enough stock for one of the items in your cart.';
+        END IF;
+
+        INSERT INTO order_items (
+            order_id,
+            product_id,
+            quantity,
+            unit_price
+        )
+        VALUES (
+            p_order_id,
+            v_product_id,
+            v_qty,
+            v_price
+        );
+
+    END LOOP;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_create_order(IN p_customer_id integer, IN p_items jsonb, INOUT p_order_id integer) OWNER TO postgres;
+
+--
+-- TOC entry 268 (class 1255 OID 17777)
+-- Name: sp_create_product(character varying, character varying, integer, character varying, numeric, integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF p_item_no IS NULL OR TRIM(p_item_no) = '' THEN
+        RAISE EXCEPTION 'Item number cannot be empty.';
+    END IF;
+    IF p_product_name IS NULL OR TRIM(p_product_name) = '' THEN
+        RAISE EXCEPTION 'Product name cannot be empty.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.product_types WHERE type_id = p_type_id) THEN
+        RAISE EXCEPTION 'Product type ID % does not exist.', p_type_id;
+    END IF;
+    IF p_unit_price IS NULL OR p_unit_price < 0 THEN
+        RAISE EXCEPTION 'Invalid unit price.';
+    END IF;
+    IF p_stock_qty IS NULL OR p_stock_qty < 0 THEN
+        RAISE EXCEPTION 'Invalid stock quantity.';
+    END IF;
+    INSERT INTO public.products (item_no, product_name, type_id, image_path, unit_price, stock_qty)
+    VALUES (p_item_no, p_product_name, p_type_id, p_image_path, p_unit_price, p_stock_qty);
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer) OWNER TO postgres;
+
+--
+-- TOC entry 263 (class 1255 OID 17645)
+-- Name: sp_create_user_login(integer, character varying, text); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_create_user_login(IN p_customer_id integer, IN p_username character varying, IN p_password_hash text)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM customers
+        WHERE customer_id = p_customer_id
+    ) THEN
+        RAISE EXCEPTION
+            'Customer ID % does not exist.',
+            p_customer_id;
+    END IF;
+
+    IF p_username IS NULL OR TRIM(p_username) = '' THEN
+        RAISE EXCEPTION 'Username cannot be empty.';
+    END IF;
+
+    IF p_password_hash IS NULL OR TRIM(p_password_hash) = '' THEN
+        RAISE EXCEPTION 'Password hash cannot be empty.';
+    END IF;
+
+    INSERT INTO user_accounts (
+        customer_id,
+        username,
+        password_hash,
+        account_role
+    )
+    VALUES (
+        p_customer_id,
+        p_username,
+        p_password_hash,
+        'CUSTOMER'
+    );
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_create_user_login(IN p_customer_id integer, IN p_username character varying, IN p_password_hash text) OWNER TO postgres;
+
+--
+-- TOC entry 264 (class 1255 OID 17646)
+-- Name: sp_delete_product(integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_delete_product(IN p_product_id integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM products
+        WHERE product_id = p_product_id
+    ) THEN
+        RAISE EXCEPTION
+            'Product ID % does not exist.',
+            p_product_id;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM order_items
+        WHERE product_id = p_product_id
+    ) THEN
+        RAISE EXCEPTION
+            'Cannot delete product ID % because it is associated with an order.',
+            p_product_id;
+    END IF;
+
+    DELETE FROM products
+    WHERE product_id = p_product_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_delete_product(IN p_product_id integer) OWNER TO postgres;
+
+--
+-- TOC entry 251 (class 1255 OID 17787)
+-- Name: sp_get_all_orders(character varying, integer, integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_all_orders(IN p_status character varying, IN p_limit integer, IN p_offset integer, INOUT p_orders_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_orders_cursor FOR
+        SELECT *
+        FROM fn_get_admin_orders(
+            p_status,
+            p_limit,
+            p_offset
+        );
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_all_orders(IN p_status character varying, IN p_limit integer, IN p_offset integer, INOUT p_orders_cursor refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 267 (class 1255 OID 17776)
+-- Name: sp_get_all_product_types(refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT type_id, type_name FROM public.product_types ORDER BY type_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 266 (class 1255 OID 17775)
+-- Name: sp_get_all_products(refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_cursor FOR
+        SELECT p.product_id, p.item_no, p.product_name, p.type_id, t.type_name,
+               p.image_path, p.unit_price, p.stock_qty
+        FROM public.products p
+        JOIN public.product_types t ON t.type_id = p.type_id
+        ORDER BY p.product_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 269 (class 1255 OID 17779)
+-- Name: sp_get_customer_orders(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_customer_orders(IN p_customer_id integer, IN p_orders_cursor refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_orders_cursor FOR
+        SELECT
+            o.order_id AS id,
+            o.order_date AS date,
+            o.status,
+            o.total_amount AS total,
+            COALESCE(
+                (
+                    SELECT json_agg(
+                        json_build_object(
+                            'product_name', oi.product_name,
+                            'unit_price', oi.unit_price,
+                            'quantity', oi.quantity,
+                            'subtotal', oi.subtotal
+                        )
+                    )
+                    FROM fn_get_order_items(o.order_id) oi
+                ),
+                '[]'::JSON
+            ) AS items
+        FROM orders o
+        WHERE o.customer_id = p_customer_id
+        ORDER BY o.order_id DESC;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_customer_orders(IN p_customer_id integer, IN p_orders_cursor refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 250 (class 1255 OID 17786)
+-- Name: sp_get_order_details(integer, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_order_details(IN p_order_id integer, IN p_order_details refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_order_details FOR
+        SELECT
+            o.order_id,
+            o.order_date,
+            o.status,
+            o.total_amount,
+
+            c.customer_name,
+            c.email,
+            c.date_registered,
+
+            oi.product_name,
+            oi.unit_price,
+            oi.quantity,
+            oi.subtotal
+
+        FROM orders o
+
+        JOIN customers c
+            ON c.customer_id = o.customer_id
+
+        LEFT JOIN LATERAL fn_get_order_items(o.order_id) oi
+            ON TRUE
+
+        WHERE o.order_id = p_order_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_order_details(IN p_order_id integer, IN p_order_details refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 257 (class 1255 OID 17780)
+-- Name: sp_get_user_for_login(character varying, refcursor); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_get_user_for_login(IN p_email character varying, IN p_result refcursor)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    OPEN p_result FOR
+        SELECT
+            u.customer_id,
+            u.password_hash,
+            u.account_role
+        FROM user_accounts u
+        LEFT JOIN customers c
+            ON c.customer_id = u.customer_id
+        WHERE LOWER(u.username) = LOWER(TRIM(p_email))
+           OR LOWER(c.email) = LOWER(TRIM(p_email))
+        LIMIT 1;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_get_user_for_login(IN p_email character varying, IN p_result refcursor) OWNER TO postgres;
+
+--
+-- TOC entry 258 (class 1255 OID 17781)
+-- Name: sp_register_customer(character varying, character varying, text, integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text, INOUT p_customer_id integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF p_customer_name IS NULL OR TRIM(p_customer_name) = '' THEN
+        RAISE EXCEPTION 'Customer name cannot be empty.';
+    END IF;
+
+    IF p_email IS NULL OR TRIM(p_email) = '' THEN
+        RAISE EXCEPTION 'Email cannot be empty.';
+    END IF;
+
+    IF p_password_hash IS NULL OR TRIM(p_password_hash) = '' THEN
+        RAISE EXCEPTION 'Password cannot be empty.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM customers
+        WHERE LOWER(email) = LOWER(TRIM(p_email))
+    ) THEN
+        RAISE EXCEPTION 'Email is already registered.';
+    END IF;
+
+    INSERT INTO customers (
+        customer_name,
+        email,
+        date_registered
+    )
+    VALUES (
+        TRIM(p_customer_name),
+        LOWER(TRIM(p_email)),
+        CURRENT_DATE
+    )
+    RETURNING customer_id INTO p_customer_id;
+
+    CALL sp_create_user_login(
+        p_customer_id,
+        LOWER(TRIM(p_email)),
+        p_password_hash
+    );
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text, INOUT p_customer_id integer) OWNER TO postgres;
+
+--
+-- TOC entry 252 (class 1255 OID 17647)
+-- Name: sp_update_order_status(integer, character varying); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_update_order_status(IN p_order_id integer, IN p_status character varying)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM orders
+        WHERE order_id = p_order_id
+    ) THEN
+        RAISE EXCEPTION 'Order ID % does not exist.', p_order_id;
+    END IF;
+
+    IF UPPER(p_status) NOT IN (
+        'PENDING', 'PAID', 'PACKAGING', 'SHIPPED'
+    ) THEN
+        RAISE EXCEPTION 'Invalid order status: %', p_status;
+    END IF;
+
+    UPDATE orders
+    SET status = UPPER(p_status)
+    WHERE order_id = p_order_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_update_order_status(IN p_order_id integer, IN p_status character varying) OWNER TO postgres;
+
+--
+-- TOC entry 265 (class 1255 OID 17648)
+-- Name: sp_update_products(integer, character varying, character varying, integer, character varying, numeric, integer); Type: PROCEDURE; Schema: public; Owner: postgres
+--
+
+CREATE PROCEDURE public.sp_update_products(IN p_product_id integer, IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM products
+        WHERE product_id = p_product_id
+    ) THEN
+        RAISE EXCEPTION
+            'Product ID % does not exist.',
+            p_product_id;
+    END IF;
+
+    IF p_item_no IS NULL OR TRIM(p_item_no) = '' THEN
+        RAISE EXCEPTION 'Item number cannot be empty.';
+    END IF;
+
+    IF p_product_name IS NULL OR TRIM(p_product_name) = '' THEN
+        RAISE EXCEPTION 'Product name cannot be empty.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM product_types
+        WHERE type_id = p_type_id
+    ) THEN
+        RAISE EXCEPTION
+            'Product type ID % does not exist.',
+            p_type_id;
+    END IF;
+
+    IF p_unit_price IS NULL OR p_unit_price < 0 THEN
+        RAISE EXCEPTION 'Invalid unit price.';
+    END IF;
+
+    IF p_stock_qty IS NULL OR p_stock_qty < 0 THEN
+        RAISE EXCEPTION 'Invalid stock quantity.';
+    END IF;
+
+    UPDATE products
+    SET
+        item_no = p_item_no,
+        product_name = p_product_name,
+        type_id = p_type_id,
+        image_path = p_image_path,
+        unit_price = p_unit_price,
+        stock_qty = p_stock_qty
+    WHERE product_id = p_product_id;
+END;
+$$;
+
+
+ALTER PROCEDURE public.sp_update_products(IN p_product_id integer, IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer) OWNER TO postgres;
 
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- TOC entry 219 (class 1259 OID 41628)
+-- TOC entry 219 (class 1259 OID 17649)
 -- Name: customers; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1041,7 +1009,7 @@ CREATE TABLE public.customers (
 ALTER TABLE public.customers OWNER TO postgres;
 
 --
--- TOC entry 220 (class 1259 OID 41634)
+-- TOC entry 220 (class 1259 OID 17655)
 -- Name: customers_customer_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1057,7 +1025,7 @@ CREATE SEQUENCE public.customers_customer_id_seq
 ALTER SEQUENCE public.customers_customer_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5147 (class 0 OID 0)
+-- TOC entry 5158 (class 0 OID 0)
 -- Dependencies: 220
 -- Name: customers_customer_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1066,7 +1034,7 @@ ALTER SEQUENCE public.customers_customer_id_seq OWNED BY public.customers.custom
 
 
 --
--- TOC entry 221 (class 1259 OID 41635)
+-- TOC entry 221 (class 1259 OID 17656)
 -- Name: order_items; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1082,7 +1050,7 @@ CREATE TABLE public.order_items (
 ALTER TABLE public.order_items OWNER TO postgres;
 
 --
--- TOC entry 222 (class 1259 OID 41643)
+-- TOC entry 222 (class 1259 OID 17664)
 -- Name: order_items_order_item_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1098,7 +1066,7 @@ CREATE SEQUENCE public.order_items_order_item_id_seq
 ALTER SEQUENCE public.order_items_order_item_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5150 (class 0 OID 0)
+-- TOC entry 5161 (class 0 OID 0)
 -- Dependencies: 222
 -- Name: order_items_order_item_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1107,7 +1075,7 @@ ALTER SEQUENCE public.order_items_order_item_id_seq OWNED BY public.order_items.
 
 
 --
--- TOC entry 223 (class 1259 OID 41644)
+-- TOC entry 223 (class 1259 OID 17665)
 -- Name: order_status_audit; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1123,7 +1091,7 @@ CREATE TABLE public.order_status_audit (
 ALTER TABLE public.order_status_audit OWNER TO postgres;
 
 --
--- TOC entry 224 (class 1259 OID 41650)
+-- TOC entry 224 (class 1259 OID 17671)
 -- Name: order_status_audit_audit_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1139,7 +1107,7 @@ CREATE SEQUENCE public.order_status_audit_audit_id_seq
 ALTER SEQUENCE public.order_status_audit_audit_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5153 (class 0 OID 0)
+-- TOC entry 5164 (class 0 OID 0)
 -- Dependencies: 224
 -- Name: order_status_audit_audit_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1148,7 +1116,7 @@ ALTER SEQUENCE public.order_status_audit_audit_id_seq OWNED BY public.order_stat
 
 
 --
--- TOC entry 225 (class 1259 OID 41651)
+-- TOC entry 225 (class 1259 OID 17672)
 -- Name: orders; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1164,7 +1132,7 @@ CREATE TABLE public.orders (
 ALTER TABLE public.orders OWNER TO postgres;
 
 --
--- TOC entry 226 (class 1259 OID 41660)
+-- TOC entry 226 (class 1259 OID 17681)
 -- Name: orders_order_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1180,7 +1148,7 @@ CREATE SEQUENCE public.orders_order_id_seq
 ALTER SEQUENCE public.orders_order_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5156 (class 0 OID 0)
+-- TOC entry 5167 (class 0 OID 0)
 -- Dependencies: 226
 -- Name: orders_order_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1189,7 +1157,50 @@ ALTER SEQUENCE public.orders_order_id_seq OWNED BY public.orders.order_id;
 
 
 --
--- TOC entry 227 (class 1259 OID 41661)
+-- TOC entry 234 (class 1259 OID 17848)
+-- Name: product_audit; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.product_audit (
+    audit_id integer NOT NULL,
+    product_item_no character varying(50),
+    action character varying(10) NOT NULL,
+    old_data jsonb,
+    new_data jsonb,
+    changed_by character varying(100) DEFAULT CURRENT_USER,
+    changed_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.product_audit OWNER TO postgres;
+
+--
+-- TOC entry 233 (class 1259 OID 17847)
+-- Name: product_audit_audit_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.product_audit_audit_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.product_audit_audit_id_seq OWNER TO postgres;
+
+--
+-- TOC entry 5170 (class 0 OID 0)
+-- Dependencies: 233
+-- Name: product_audit_audit_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.product_audit_audit_id_seq OWNED BY public.product_audit.audit_id;
+
+
+--
+-- TOC entry 227 (class 1259 OID 17682)
 -- Name: product_types; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1202,7 +1213,7 @@ CREATE TABLE public.product_types (
 ALTER TABLE public.product_types OWNER TO postgres;
 
 --
--- TOC entry 228 (class 1259 OID 41666)
+-- TOC entry 228 (class 1259 OID 17687)
 -- Name: product_types_type_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1218,7 +1229,7 @@ CREATE SEQUENCE public.product_types_type_id_seq
 ALTER SEQUENCE public.product_types_type_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5159 (class 0 OID 0)
+-- TOC entry 5173 (class 0 OID 0)
 -- Dependencies: 228
 -- Name: product_types_type_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1227,7 +1238,7 @@ ALTER SEQUENCE public.product_types_type_id_seq OWNED BY public.product_types.ty
 
 
 --
--- TOC entry 229 (class 1259 OID 41667)
+-- TOC entry 229 (class 1259 OID 17688)
 -- Name: products; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1245,7 +1256,7 @@ CREATE TABLE public.products (
 ALTER TABLE public.products OWNER TO postgres;
 
 --
--- TOC entry 230 (class 1259 OID 41679)
+-- TOC entry 230 (class 1259 OID 17700)
 -- Name: products_product_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1261,7 +1272,7 @@ CREATE SEQUENCE public.products_product_id_seq
 ALTER SEQUENCE public.products_product_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5162 (class 0 OID 0)
+-- TOC entry 5176 (class 0 OID 0)
 -- Dependencies: 230
 -- Name: products_product_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1270,7 +1281,7 @@ ALTER SEQUENCE public.products_product_id_seq OWNED BY public.products.product_i
 
 
 --
--- TOC entry 231 (class 1259 OID 41680)
+-- TOC entry 231 (class 1259 OID 17701)
 -- Name: user_accounts; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1286,7 +1297,7 @@ CREATE TABLE public.user_accounts (
 ALTER TABLE public.user_accounts OWNER TO postgres;
 
 --
--- TOC entry 232 (class 1259 OID 41690)
+-- TOC entry 232 (class 1259 OID 17711)
 -- Name: user_accounts_user_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
@@ -1302,7 +1313,7 @@ CREATE SEQUENCE public.user_accounts_user_id_seq
 ALTER SEQUENCE public.user_accounts_user_id_seq OWNER TO postgres;
 
 --
--- TOC entry 5165 (class 0 OID 0)
+-- TOC entry 5179 (class 0 OID 0)
 -- Dependencies: 232
 -- Name: user_accounts_user_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
@@ -1311,7 +1322,7 @@ ALTER SEQUENCE public.user_accounts_user_id_seq OWNED BY public.user_accounts.us
 
 
 --
--- TOC entry 4914 (class 2604 OID 41691)
+-- TOC entry 4918 (class 2604 OID 17712)
 -- Name: customers customer_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1319,7 +1330,7 @@ ALTER TABLE ONLY public.customers ALTER COLUMN customer_id SET DEFAULT nextval('
 
 
 --
--- TOC entry 4915 (class 2604 OID 41692)
+-- TOC entry 4919 (class 2604 OID 17713)
 -- Name: order_items order_item_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1327,7 +1338,7 @@ ALTER TABLE ONLY public.order_items ALTER COLUMN order_item_id SET DEFAULT nextv
 
 
 --
--- TOC entry 4916 (class 2604 OID 41693)
+-- TOC entry 4920 (class 2604 OID 17714)
 -- Name: order_status_audit audit_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1335,7 +1346,7 @@ ALTER TABLE ONLY public.order_status_audit ALTER COLUMN audit_id SET DEFAULT nex
 
 
 --
--- TOC entry 4918 (class 2604 OID 41694)
+-- TOC entry 4922 (class 2604 OID 17715)
 -- Name: orders order_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1343,7 +1354,15 @@ ALTER TABLE ONLY public.orders ALTER COLUMN order_id SET DEFAULT nextval('public
 
 
 --
--- TOC entry 4920 (class 2604 OID 41695)
+-- TOC entry 4929 (class 2604 OID 17851)
+-- Name: product_audit audit_id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_audit ALTER COLUMN audit_id SET DEFAULT nextval('public.product_audit_audit_id_seq'::regclass);
+
+
+--
+-- TOC entry 4924 (class 2604 OID 17716)
 -- Name: product_types type_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1351,7 +1370,7 @@ ALTER TABLE ONLY public.product_types ALTER COLUMN type_id SET DEFAULT nextval('
 
 
 --
--- TOC entry 4921 (class 2604 OID 41696)
+-- TOC entry 4925 (class 2604 OID 17717)
 -- Name: products product_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1359,7 +1378,7 @@ ALTER TABLE ONLY public.products ALTER COLUMN product_id SET DEFAULT nextval('pu
 
 
 --
--- TOC entry 4923 (class 2604 OID 41697)
+-- TOC entry 4927 (class 2604 OID 17718)
 -- Name: user_accounts user_id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -1367,7 +1386,7 @@ ALTER TABLE ONLY public.user_accounts ALTER COLUMN user_id SET DEFAULT nextval('
 
 
 --
--- TOC entry 5108 (class 0 OID 41628)
+-- TOC entry 5118 (class 0 OID 17649)
 -- Dependencies: 219
 -- Data for Name: customers; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -2372,11 +2391,12 @@ INSERT INTO public.customers VALUES (997, 'Customer 997', 'customer997@example.c
 INSERT INTO public.customers VALUES (998, 'Customer 998', 'customer998@example.com', 'Calamba', '2026-09-06');
 INSERT INTO public.customers VALUES (999, 'Customer 999', 'customer999@example.com', 'Canlubang', '2026-09-07');
 INSERT INTO public.customers VALUES (1000, 'Customer 1000', 'customer1000@example.com', 'Sto. Tomas', '2026-01-01');
-INSERT INTO public.customers VALUES (1001, 'Jose Riza', 'protacio@gmail.com', NULL, '2026-12-13');
+INSERT INTO public.customers VALUES (1001, 'Jose Rizal', 'protacio@gmail.com', NULL, '2026-12-13');
+INSERT INTO public.customers VALUES (1003, 'ABC Construction Supplies', 'abc.constructionsupplies@gmail.com', NULL, '2026-12-13');
 
 
 --
--- TOC entry 5110 (class 0 OID 41635)
+-- TOC entry 5120 (class 0 OID 17656)
 -- Dependencies: 221
 -- Data for Name: order_items; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -1002381,27 +1002401,27 @@ INSERT INTO public.order_items VALUES (999997, 199997, 30, 7, 189.00);
 INSERT INTO public.order_items VALUES (999998, 199998, 31, 8, 79.00);
 INSERT INTO public.order_items VALUES (999999, 199999, 1, 9, 389.00);
 INSERT INTO public.order_items VALUES (1000000, 200000, 2, 10, 429.00);
-INSERT INTO public.order_items VALUES (1000001, 200002, 2, 1, 429.00);
-INSERT INTO public.order_items VALUES (1000002, 200002, 8, 1, 39.00);
-INSERT INTO public.order_items VALUES (1000003, 200003, 3, 1, 349.00);
-INSERT INTO public.order_items VALUES (1000004, 200003, 11, 3, 22.00);
-INSERT INTO public.order_items VALUES (1000005, 200004, 3, 1, 349.00);
-INSERT INTO public.order_items VALUES (1000008, 200006, 3, 2, 349.00);
-INSERT INTO public.order_items VALUES (1000009, 200006, 11, 1, 22.00);
+INSERT INTO public.order_items VALUES (1000001, 200002, 3, 1, 349.00);
+INSERT INTO public.order_items VALUES (1000002, 200003, 2, 1, 429.00);
+INSERT INTO public.order_items VALUES (1000003, 200004, 13, 1, 12.00);
+INSERT INTO public.order_items VALUES (1000004, 200005, 7, 1, 99.00);
+INSERT INTO public.order_items VALUES (1000005, 200005, 11, 1, 22.00);
+INSERT INTO public.order_items VALUES (1000006, 200005, 29, 1, 899.00);
 
 
 --
--- TOC entry 5112 (class 0 OID 41644)
+-- TOC entry 5122 (class 0 OID 17665)
 -- Dependencies: 223
 -- Data for Name: order_status_audit; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.order_status_audit VALUES (1, 200004, 'PENDING', 'PAID', '2026-12-13 23:56:11.384692');
-INSERT INTO public.order_status_audit VALUES (2, 200004, 'PAID', 'SHIPPED', '2026-12-13 23:58:12.295545');
+INSERT INTO public.order_status_audit VALUES (1, 200005, 'PENDING', 'PACKAGING', '2026-12-14 02:06:38.631146');
+INSERT INTO public.order_status_audit VALUES (2, 199988, 'PENDING', 'PACKAGING', '2026-12-14 02:06:48.006005');
+INSERT INTO public.order_status_audit VALUES (3, 199995, 'SHIPPED', 'PAID', '2026-12-14 04:19:33.789916');
 
 
 --
--- TOC entry 5114 (class 0 OID 41651)
+-- TOC entry 5124 (class 0 OID 17672)
 -- Dependencies: 225
 -- Data for Name: orders; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -1046684,7 +1046704,6 @@ INSERT INTO public.orders VALUES (191212, 213, '2026-04-23', 'PENDING', 1178.00)
 INSERT INTO public.orders VALUES (192336, 337, '2026-02-06', 'PENDING', 1506.00);
 INSERT INTO public.orders VALUES (198973, 974, '2026-03-15', 'PAID', 3970.50);
 INSERT INTO public.orders VALUES (199928, 929, '2026-05-09', 'PENDING', 7936.00);
-INSERT INTO public.orders VALUES (199995, 996, '2026-07-15', 'SHIPPED', 6415.00);
 INSERT INTO public.orders VALUES (187697, 698, '2026-07-17', 'PAID', 3633.00);
 INSERT INTO public.orders VALUES (196675, 676, '2026-06-25', 'SHIPPED', 2715.00);
 INSERT INTO public.orders VALUES (191562, 563, '2026-06-12', 'PACKAGING', 1002.00);
@@ -1078421,7 +1078440,6 @@ INSERT INTO public.orders VALUES (77357, 358, '2026-09-15', 'PAID', 1757.00);
 INSERT INTO public.orders VALUES (114187, 188, '2026-07-07', 'SHIPPED', 8981.00);
 INSERT INTO public.orders VALUES (86645, 646, '2026-09-03', 'PAID', 3910.00);
 INSERT INTO public.orders VALUES (120791, 792, '2026-07-11', 'SHIPPED', 1323.50);
-INSERT INTO public.orders VALUES (199988, 989, '2026-07-08', 'PENDING', 8896.00);
 INSERT INTO public.orders VALUES (96763, 764, '2026-06-13', 'SHIPPED', 753.00);
 INSERT INTO public.orders VALUES (82005, 6, '2026-04-16', 'PAID', 6110.00);
 INSERT INTO public.orders VALUES (34479, 480, '2026-10-07', 'SHIPPED', 10008.00);
@@ -1202406,14 +1202424,26 @@ INSERT INTO public.orders VALUES (199133, 134, '2026-08-22', 'PAID', 1375.50);
 INSERT INTO public.orders VALUES (198187, 188, '2026-07-07', 'SHIPPED', 4123.00);
 INSERT INTO public.orders VALUES (199753, 754, '2026-09-11', 'PAID', 1375.50);
 INSERT INTO public.orders VALUES (198596, 597, '2026-10-24', 'PENDING', 7332.00);
-INSERT INTO public.orders VALUES (200002, 1001, '2026-12-13', 'PENDING', 468.00);
-INSERT INTO public.orders VALUES (200003, 1001, '2026-12-13', 'PENDING', 415.00);
-INSERT INTO public.orders VALUES (200006, 1001, '2026-12-13', 'PENDING', 720.00);
-INSERT INTO public.orders VALUES (200004, 1001, '2026-12-13', 'SHIPPED', 349.00);
+INSERT INTO public.orders VALUES (200002, 1001, '2026-12-13', 'PENDING', 349.00);
+INSERT INTO public.orders VALUES (200003, 1001, '2026-12-13', 'PENDING', 429.00);
+INSERT INTO public.orders VALUES (200004, 1001, '2026-12-13', 'PENDING', 12.00);
+INSERT INTO public.orders VALUES (200005, 1001, '2026-12-13', 'PACKAGING', 1020.00);
+INSERT INTO public.orders VALUES (199988, 989, '2026-07-08', 'PACKAGING', 8896.00);
+INSERT INTO public.orders VALUES (199995, 996, '2026-07-15', 'PAID', 6415.00);
 
 
 --
--- TOC entry 5116 (class 0 OID 41661)
+-- TOC entry 5133 (class 0 OID 17848)
+-- Dependencies: 234
+-- Data for Name: product_audit; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public.product_audit VALUES (1, 'BP-361', 'UPDATE', '{"item_no": "BP-361", "type_id": 1, "stock_qty": 10, "image_path": "images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp", "product_id": 1, "unit_price": 510.00, "product_name": ".27cal Automatic Powder Actuated Tool"}', '{"item_no": "BP-361", "type_id": 1, "stock_qty": 1, "image_path": "images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp", "product_id": 1, "unit_price": 510.00, "product_name": ".27cal Automatic Powder Actuated Tool"}', 'bpf_app', '2026-12-14 12:11:58.016899');
+INSERT INTO public.product_audit VALUES (2, 'BP-361S', 'INSERT', NULL, '{"item_no": "BP-361S", "type_id": 1, "stock_qty": 0, "image_path": "images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp", "product_id": 41, "unit_price": 510.00, "product_name": ".27cal Automatic Powder Actuated Tool"}', 'bpf_app', '2026-12-14 12:13:00.64069');
+
+
+--
+-- TOC entry 5126 (class 0 OID 17682)
 -- Dependencies: 227
 -- Data for Name: product_types; Type: TABLE DATA; Schema: public; Owner: postgres
 --
@@ -1202442,15 +1202472,11 @@ INSERT INTO public.product_types VALUES (21, 'Air & Water Hoses');
 
 
 --
--- TOC entry 5118 (class 0 OID 41667)
+-- TOC entry 5128 (class 0 OID 17688)
 -- Dependencies: 229
 -- Data for Name: products; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public.products VALUES (1, 'BP-361', '.27cal Automatic Powder Actuated Tool', 1, 'images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp', 389.00, 500000);
-INSERT INTO public.products VALUES (2, 'BP-361M', '.27cal Automatic Tool w/ Magazine', 1, 'images/Direct Fastening/Powder Actuated/Tools/361m.webp', 429.00, 500000);
-INSERT INTO public.products VALUES (4, 'BP-301C', '.27cal Semi-Automatic Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 189.00, 500000);
-INSERT INTO public.products VALUES (5, 'BP-303A', '.27cal Semi-Automatic Powder Actuated Tool w/ Power Adjuster', 1, 'images/Direct Fastening/Powder Actuated/Tools/BP-303A-TOOL-WEBSITE-e1532717745443.webp', 229.00, 500000);
 INSERT INTO public.products VALUES (6, 'BP-307S', '.22cal Single Shot Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 119.00, 500000);
 INSERT INTO public.products VALUES (7, 'BP-307', '.22cal Single Shot Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 99.00, 500000);
 INSERT INTO public.products VALUES (8, 'BP-H01', '.22cal Single Shot Hammer Activated Tool', 1, 'images/Direct Fastening/Powder Actuated/Ninja/ninja.webp', 39.00, 500000);
@@ -1202460,7 +1202486,6 @@ INSERT INTO public.products VALUES (11, '22SGNDL4', '.22cal Neck Down Single Sho
 INSERT INTO public.products VALUES (12, 'PD157-100FAE', 'Actual Embedment Drive Pin 1" (.315" head, .157" shank) w/ Rubber Flute', 3, 'images/Direct Fastening/Powder Actuated/Pins/AE Pins/AE-PIN-ONE-AND-HALF.webp', 18.00, 500000);
 INSERT INTO public.products VALUES (13, 'PD19F10', '.300" Head, .145" Shank Drive Pin 3/4" w/ Flute', 3, 'images/Direct Fastening/Powder Actuated/Pins/.145 Shank Pins/pin1.webp', 12.00, 500000);
 INSERT INTO public.products VALUES (14, 'GT-100L', 'Gas Fastening Tool', 4, 'images/Direct Fastening/Gas Actuated/tool_gt100.webp', 549.00, 500000);
-INSERT INTO public.products VALUES (15, 'FC6', '6" Fuel Cell', 5, 'images/Direct Fastening/Gas Actuated/fuel_cell.webp', 9.50, 500000);
 INSERT INTO public.products VALUES (16, 'NT2002', 'Nitro Ninja Fastening Tool', 6, 'images/Direct Fastening/Nitro Actuated/NITRO2.webp', 499.00, 500000);
 INSERT INTO public.products VALUES (17, 'PD157-100NR', '.157" Shank, 1" Nitro Ninja Pin (Red)', 7, 'images/Direct Fastening/Powder Actuated/Pins/.157 Shank Pins/157_collated.webp', 45.00, 500000);
 INSERT INTO public.products VALUES (18, 'PM48', 'Light Weight Heavy Duty Multi-Function Overhead Pole Tool, 4 ft to 8 ft', 8, 'images/Acoustic Installation/Hanging Tools and Adapters/NINJA-POLE-TOP_DETAIL_WEBSITE.webp', 175.00, 500000);
@@ -1202477,57 +1202502,75 @@ INSERT INTO public.products VALUES (28, 'DS386', 'X-tra Masonry Drill Bit, Zinc 
 INSERT INTO public.products VALUES (29, 'HDDC100', 'Heavy Duty 1 Cu. Yard Dump Cart', 19, 'images/Jobsite Equipment/Dump Carts/1-2 Yd Dump Carts/1Y-2-SP-PNG-510x524.webp', 899.00, 500000);
 INSERT INTO public.products VALUES (30, 'SC4425', 'Vertical Handle Utility Cart', 20, 'images/Jobsite Equipment/Service-Utility Carts/SC4425-with-SC4425-EZA_WEBSITE-247x300.webp', 189.00, 500000);
 INSERT INTO public.products VALUES (31, 'FA14100RC/3', 'Orange Hybrid PU Air Hose, 1/4" x 100 ft', 21, 'images/Industrial Hose/Air Hose/airhose2.jpg', 79.00, 500000);
-INSERT INTO public.products VALUES (3, 'BP-302A', '.27cal Noise Canceling Semi-Automatic Powder Actuated Tool w/ Power Adjuster (The Silencer)', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 349.00, 499999);
+INSERT INTO public.products VALUES (34, 'BP-301H', '.27cal Semi-Automatic Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 100.00, 0);
+INSERT INTO public.products VALUES (2, 'BP-361M', '.27cal Automatic Tool w/ Magazine', 1, 'images/Direct Fastening/Powder Actuated/Tools/361m.webp', 1000.00, 800);
+INSERT INTO public.products VALUES (15, 'FC6', '6" Fuel Cell', 5, 'images/Direct Fastening/Gas Actuated/fuel_cell.webp', 100.00, 500);
+INSERT INTO public.products VALUES (4, 'BP-301C', '.27cal Semi-Automatic Powder Actuated Tool', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 5000.00, 5);
+INSERT INTO public.products VALUES (3, 'BP-302A', '.27cal Noise Canceling Semi-Automatic Powder Actuated Tool w/ Power Adjuster (The Silencer)', 1, 'images/Direct Fastening/Powder Actuated/Tools/1.webp', 349.00, 600);
+INSERT INTO public.products VALUES (5, 'BP-303A', '.27cal Semi-Automatic Powder Actuated Tool w/ Power Adjuster', 1, 'images/Direct Fastening/Powder Actuated/Tools/BP-303A-TOOL-WEBSITE-e1532717745443.webp', 229.00, 4);
+INSERT INTO public.products VALUES (1, 'BP-361', '.27cal Automatic Powder Actuated Tool', 1, 'images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp', 510.00, 1);
+INSERT INTO public.products VALUES (35, 'BP-361Z', '.27cal Automatic Powder Actuated Tool', 1, 'images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp', 510.00, 100);
+INSERT INTO public.products VALUES (41, 'BP-361S', '.27cal Automatic Powder Actuated Tool', 1, 'images/Insulation Fastening/Insulation Fasteners/bp-361n-1.webp', 510.00, 0);
 
 
 --
--- TOC entry 5120 (class 0 OID 41680)
+-- TOC entry 5130 (class 0 OID 17701)
 -- Dependencies: 231
 -- Data for Name: user_accounts; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
 INSERT INTO public.user_accounts VALUES (1, NULL, 'admin', '$2b$10$3OUcqEuKluFLmyAAcpys4ugu5HVWMzryLLk8TDE/6F0apgUF9DRpi', 'ADMIN');
-INSERT INTO public.user_accounts VALUES (2, 1001, 'protacio@gmail.com', '$2y$10$z0nO5x2DjkNG6lhHufcA3uG1bHVvm0b1puYq9GThAFQvPHN14YVne', 'CUSTOMER');
+INSERT INTO public.user_accounts VALUES (2, 1001, 'protacio@gmail.com', '$2y$10$U7wMhE2IegPnGInXZVWpq.V6oL.lSn54ZNiG6dTQLA2T7OaSre49e', 'CUSTOMER');
+INSERT INTO public.user_accounts VALUES (3, 1003, 'abc.constructionsupplies@gmail.com', '$2y$10$Em6X/1HN49a10R.mTUixpO/Njv2T9U9usJ/H.UZcdOGMQQEXvlIam', 'CUSTOMER');
 
 
 --
--- TOC entry 5167 (class 0 OID 0)
+-- TOC entry 5181 (class 0 OID 0)
 -- Dependencies: 220
 -- Name: customers_customer_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.customers_customer_id_seq', 1001, true);
+SELECT pg_catalog.setval('public.customers_customer_id_seq', 1003, true);
 
 
 --
--- TOC entry 5168 (class 0 OID 0)
+-- TOC entry 5182 (class 0 OID 0)
 -- Dependencies: 222
 -- Name: order_items_order_item_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.order_items_order_item_id_seq', 1000009, true);
+SELECT pg_catalog.setval('public.order_items_order_item_id_seq', 1000006, true);
 
 
 --
--- TOC entry 5169 (class 0 OID 0)
+-- TOC entry 5183 (class 0 OID 0)
 -- Dependencies: 224
 -- Name: order_status_audit_audit_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.order_status_audit_audit_id_seq', 2, true);
+SELECT pg_catalog.setval('public.order_status_audit_audit_id_seq', 3, true);
 
 
 --
--- TOC entry 5170 (class 0 OID 0)
+-- TOC entry 5184 (class 0 OID 0)
 -- Dependencies: 226
 -- Name: orders_order_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.orders_order_id_seq', 200006, true);
+SELECT pg_catalog.setval('public.orders_order_id_seq', 200005, true);
 
 
 --
--- TOC entry 5171 (class 0 OID 0)
+-- TOC entry 5185 (class 0 OID 0)
+-- Dependencies: 233
+-- Name: product_audit_audit_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.product_audit_audit_id_seq', 2, true);
+
+
+--
+-- TOC entry 5186 (class 0 OID 0)
 -- Dependencies: 228
 -- Name: product_types_type_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
@@ -1202536,25 +1202579,25 @@ SELECT pg_catalog.setval('public.product_types_type_id_seq', 21, true);
 
 
 --
--- TOC entry 5172 (class 0 OID 0)
+-- TOC entry 5187 (class 0 OID 0)
 -- Dependencies: 230
 -- Name: products_product_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.products_product_id_seq', 31, true);
+SELECT pg_catalog.setval('public.products_product_id_seq', 41, true);
 
 
 --
--- TOC entry 5173 (class 0 OID 0)
+-- TOC entry 5188 (class 0 OID 0)
 -- Dependencies: 232
 -- Name: user_accounts_user_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.user_accounts_user_id_seq', 2, true);
+SELECT pg_catalog.setval('public.user_accounts_user_id_seq', 3, true);
 
 
 --
--- TOC entry 4926 (class 2606 OID 41699)
+-- TOC entry 4933 (class 2606 OID 17720)
 -- Name: customers customers_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202563,7 +1202606,7 @@ ALTER TABLE ONLY public.customers
 
 
 --
--- TOC entry 4928 (class 2606 OID 41701)
+-- TOC entry 4935 (class 2606 OID 17722)
 -- Name: customers customers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202572,7 +1202615,7 @@ ALTER TABLE ONLY public.customers
 
 
 --
--- TOC entry 4932 (class 2606 OID 41703)
+-- TOC entry 4939 (class 2606 OID 17724)
 -- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202581,7 +1202624,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- TOC entry 4934 (class 2606 OID 41705)
+-- TOC entry 4941 (class 2606 OID 17726)
 -- Name: order_status_audit order_status_audit_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202590,7 +1202633,7 @@ ALTER TABLE ONLY public.order_status_audit
 
 
 --
--- TOC entry 4937 (class 2606 OID 41707)
+-- TOC entry 4944 (class 2606 OID 17728)
 -- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202599,7 +1202642,16 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- TOC entry 4939 (class 2606 OID 41709)
+-- TOC entry 4961 (class 2606 OID 17859)
+-- Name: product_audit product_audit_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.product_audit
+    ADD CONSTRAINT product_audit_pkey PRIMARY KEY (audit_id);
+
+
+--
+-- TOC entry 4946 (class 2606 OID 17730)
 -- Name: product_types product_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202608,7 +1202660,7 @@ ALTER TABLE ONLY public.product_types
 
 
 --
--- TOC entry 4941 (class 2606 OID 41711)
+-- TOC entry 4948 (class 2606 OID 17732)
 -- Name: product_types product_types_type_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202617,7 +1202669,7 @@ ALTER TABLE ONLY public.product_types
 
 
 --
--- TOC entry 4944 (class 2606 OID 41713)
+-- TOC entry 4951 (class 2606 OID 17734)
 -- Name: products products_item_no_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202626,7 +1202678,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- TOC entry 4946 (class 2606 OID 41715)
+-- TOC entry 4953 (class 2606 OID 17736)
 -- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202635,7 +1202687,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- TOC entry 4948 (class 2606 OID 41717)
+-- TOC entry 4955 (class 2606 OID 17738)
 -- Name: user_accounts user_accounts_customer_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202644,7 +1202696,7 @@ ALTER TABLE ONLY public.user_accounts
 
 
 --
--- TOC entry 4950 (class 2606 OID 41719)
+-- TOC entry 4957 (class 2606 OID 17740)
 -- Name: user_accounts user_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202653,7 +1202705,7 @@ ALTER TABLE ONLY public.user_accounts
 
 
 --
--- TOC entry 4952 (class 2606 OID 41721)
+-- TOC entry 4959 (class 2606 OID 17742)
 -- Name: user_accounts user_accounts_username_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202662,7 +1202714,7 @@ ALTER TABLE ONLY public.user_accounts
 
 
 --
--- TOC entry 4929 (class 1259 OID 41722)
+-- TOC entry 4936 (class 1259 OID 17743)
 -- Name: idx_customers_name_city; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1202670,7 +1202722,7 @@ CREATE INDEX idx_customers_name_city ON public.customers USING btree (customer_n
 
 
 --
--- TOC entry 4930 (class 1259 OID 41723)
+-- TOC entry 4937 (class 1259 OID 17744)
 -- Name: idx_order_items_order_product_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1202678,7 +1202730,7 @@ CREATE INDEX idx_order_items_order_product_id ON public.order_items USING btree 
 
 
 --
--- TOC entry 4935 (class 1259 OID 41724)
+-- TOC entry 4942 (class 1259 OID 17745)
 -- Name: idx_orders_customer_date; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1202686,7 +1202738,7 @@ CREATE INDEX idx_orders_customer_date ON public.orders USING btree (customer_id,
 
 
 --
--- TOC entry 4942 (class 1259 OID 41725)
+-- TOC entry 4949 (class 1259 OID 17746)
 -- Name: idx_products_type_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -1202694,7 +1202746,7 @@ CREATE INDEX idx_products_type_id ON public.products USING btree (type_id);
 
 
 --
--- TOC entry 4959 (class 2620 OID 41726)
+-- TOC entry 4968 (class 2620 OID 17747)
 -- Name: orders trg_adjust_product_stock; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -1202702,7 +1202754,7 @@ CREATE TRIGGER trg_adjust_product_stock AFTER UPDATE OF status ON public.orders 
 
 
 --
--- TOC entry 4960 (class 2620 OID 41727)
+-- TOC entry 4969 (class 2620 OID 17748)
 -- Name: orders trg_audit_order_status; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -1202710,15 +1202762,23 @@ CREATE TRIGGER trg_audit_order_status AFTER UPDATE OF status ON public.orders FO
 
 
 --
--- TOC entry 4958 (class 2620 OID 41728)
+-- TOC entry 4970 (class 2620 OID 17860)
+-- Name: products trg_audit_product_changes; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER trg_audit_product_changes AFTER INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_audit_product_changes();
+
+
+--
+-- TOC entry 4967 (class 2620 OID 17749)
 -- Name: order_items trg_update_order_total; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER trg_update_order_total AFTER INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_update_order_total();
+CREATE TRIGGER trg_update_order_total AFTER INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.fn_update_order_total();
 
 
 --
--- TOC entry 4953 (class 2606 OID 41729)
+-- TOC entry 4962 (class 2606 OID 17750)
 -- Name: order_items order_items_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202727,7 +1202787,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- TOC entry 4954 (class 2606 OID 41734)
+-- TOC entry 4963 (class 2606 OID 17755)
 -- Name: order_items order_items_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202736,7 +1202796,7 @@ ALTER TABLE ONLY public.order_items
 
 
 --
--- TOC entry 4955 (class 2606 OID 41739)
+-- TOC entry 4964 (class 2606 OID 17760)
 -- Name: orders orders_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202745,7 +1202805,7 @@ ALTER TABLE ONLY public.orders
 
 
 --
--- TOC entry 4956 (class 2606 OID 41744)
+-- TOC entry 4965 (class 2606 OID 17765)
 -- Name: products products_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202754,7 +1202814,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- TOC entry 4957 (class 2606 OID 41749)
+-- TOC entry 4966 (class 2606 OID 17770)
 -- Name: user_accounts user_accounts_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -1202763,7 +1202823,7 @@ ALTER TABLE ONLY public.user_accounts
 
 
 --
--- TOC entry 5127 (class 0 OID 0)
+-- TOC entry 5139 (class 0 OID 0)
 -- Dependencies: 5
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: pg_database_owner
 --
@@ -1202775,8 +1202835,8 @@ GRANT USAGE ON SCHEMA public TO bpf_app;
 
 
 --
--- TOC entry 5128 (class 0 OID 0)
--- Dependencies: 250
+-- TOC entry 5140 (class 0 OID 0)
+-- Dependencies: 253
 -- Name: FUNCTION fn_adjust_product_stock(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202784,8 +1202844,8 @@ GRANT ALL ON FUNCTION public.fn_adjust_product_stock() TO bpf_admin;
 
 
 --
--- TOC entry 5129 (class 0 OID 0)
--- Dependencies: 254
+-- TOC entry 5141 (class 0 OID 0)
+-- Dependencies: 259
 -- Name: FUNCTION fn_audit_order_status(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202793,8 +1202853,8 @@ GRANT ALL ON FUNCTION public.fn_audit_order_status() TO bpf_admin;
 
 
 --
--- TOC entry 5130 (class 0 OID 0)
--- Dependencies: 251
+-- TOC entry 5142 (class 0 OID 0)
+-- Dependencies: 254
 -- Name: FUNCTION fn_get_products_by_id(p_product_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202803,8 +1202863,8 @@ GRANT ALL ON FUNCTION public.fn_get_products_by_id(p_product_id integer) TO bpf_
 
 
 --
--- TOC entry 5131 (class 0 OID 0)
--- Dependencies: 252
+-- TOC entry 5143 (class 0 OID 0)
+-- Dependencies: 255
 -- Name: FUNCTION fn_get_products_by_type(p_type_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202813,8 +1202873,8 @@ GRANT ALL ON FUNCTION public.fn_get_products_by_type(p_type_id integer) TO bpf_c
 
 
 --
--- TOC entry 5132 (class 0 OID 0)
--- Dependencies: 253
+-- TOC entry 5144 (class 0 OID 0)
+-- Dependencies: 256
 -- Name: FUNCTION fn_order_summary(p_customer_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202822,8 +1202882,8 @@ GRANT ALL ON FUNCTION public.fn_order_summary(p_customer_id integer) TO bpf_admi
 
 
 --
--- TOC entry 5133 (class 0 OID 0)
--- Dependencies: 233
+-- TOC entry 5145 (class 0 OID 0)
+-- Dependencies: 235
 -- Name: FUNCTION fn_search_products(p_keyword character varying); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202832,8 +1202892,8 @@ GRANT ALL ON FUNCTION public.fn_search_products(p_keyword character varying) TO 
 
 
 --
--- TOC entry 5134 (class 0 OID 0)
--- Dependencies: 234
+-- TOC entry 5146 (class 0 OID 0)
+-- Dependencies: 236
 -- Name: FUNCTION fn_total_order_amount(p_customer_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202841,8 +1202901,17 @@ GRANT ALL ON FUNCTION public.fn_total_order_amount(p_customer_id integer) TO bpf
 
 
 --
--- TOC entry 5135 (class 0 OID 0)
--- Dependencies: 249
+-- TOC entry 5147 (class 0 OID 0)
+-- Dependencies: 260
+-- Name: FUNCTION fn_update_order_total(); Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON FUNCTION public.fn_update_order_total() TO bpf_admin;
+
+
+--
+-- TOC entry 5148 (class 0 OID 0)
+-- Dependencies: 261
 -- Name: FUNCTION fn_user_account(p_customer_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202850,8 +1202919,8 @@ GRANT ALL ON FUNCTION public.fn_user_account(p_customer_id integer) TO bpf_admin
 
 
 --
--- TOC entry 5136 (class 0 OID 0)
--- Dependencies: 255
+-- TOC entry 5149 (class 0 OID 0)
+-- Dependencies: 262
 -- Name: PROCEDURE sp_create_order(IN p_customer_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202861,8 +1202930,8 @@ GRANT ALL ON PROCEDURE public.sp_create_order(IN p_customer_id integer) TO bpf_c
 
 
 --
--- TOC entry 5137 (class 0 OID 0)
--- Dependencies: 262
+-- TOC entry 5150 (class 0 OID 0)
+-- Dependencies: 268
 -- Name: PROCEDURE sp_create_product(IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202870,8 +1202939,8 @@ GRANT ALL ON PROCEDURE public.sp_create_product(IN p_item_no character varying, 
 
 
 --
--- TOC entry 5138 (class 0 OID 0)
--- Dependencies: 256
+-- TOC entry 5151 (class 0 OID 0)
+-- Dependencies: 263
 -- Name: PROCEDURE sp_create_user_login(IN p_customer_id integer, IN p_username character varying, IN p_password_hash text); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202880,8 +1202949,8 @@ GRANT ALL ON PROCEDURE public.sp_create_user_login(IN p_customer_id integer, IN 
 
 
 --
--- TOC entry 5139 (class 0 OID 0)
--- Dependencies: 257
+-- TOC entry 5152 (class 0 OID 0)
+-- Dependencies: 264
 -- Name: PROCEDURE sp_delete_product(IN p_product_id integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202889,8 +1202958,8 @@ GRANT ALL ON PROCEDURE public.sp_delete_product(IN p_product_id integer) TO bpf_
 
 
 --
--- TOC entry 5140 (class 0 OID 0)
--- Dependencies: 261
+-- TOC entry 5153 (class 0 OID 0)
+-- Dependencies: 267
 -- Name: PROCEDURE sp_get_all_product_types(INOUT p_cursor refcursor); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202900,8 +1202969,8 @@ GRANT ALL ON PROCEDURE public.sp_get_all_product_types(INOUT p_cursor refcursor)
 
 
 --
--- TOC entry 5141 (class 0 OID 0)
--- Dependencies: 260
+-- TOC entry 5154 (class 0 OID 0)
+-- Dependencies: 266
 -- Name: PROCEDURE sp_get_all_products(INOUT p_cursor refcursor); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202911,18 +1202980,8 @@ GRANT ALL ON PROCEDURE public.sp_get_all_products(INOUT p_cursor refcursor) TO b
 
 
 --
--- TOC entry 5142 (class 0 OID 0)
--- Dependencies: 236
--- Name: PROCEDURE sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text); Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text) TO bpf_admin;
-GRANT ALL ON PROCEDURE public.sp_register_customer(IN p_customer_name character varying, IN p_email character varying, IN p_password_hash text) TO bpf_customer;
-
-
---
--- TOC entry 5143 (class 0 OID 0)
--- Dependencies: 235
+-- TOC entry 5155 (class 0 OID 0)
+-- Dependencies: 252
 -- Name: PROCEDURE sp_update_order_status(IN p_order_id integer, IN p_status character varying); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202931,8 +1202990,8 @@ GRANT ALL ON PROCEDURE public.sp_update_order_status(IN p_order_id integer, IN p
 
 
 --
--- TOC entry 5144 (class 0 OID 0)
--- Dependencies: 259
+-- TOC entry 5156 (class 0 OID 0)
+-- Dependencies: 265
 -- Name: PROCEDURE sp_update_products(IN p_product_id integer, IN p_item_no character varying, IN p_product_name character varying, IN p_type_id integer, IN p_image_path character varying, IN p_unit_price numeric, IN p_stock_qty integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -1202941,16 +1203000,7 @@ GRANT ALL ON PROCEDURE public.sp_update_products(IN p_product_id integer, IN p_i
 
 
 --
--- TOC entry 5145 (class 0 OID 0)
--- Dependencies: 258
--- Name: FUNCTION trg_update_order_total(); Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON FUNCTION public.trg_update_order_total() TO bpf_admin;
-
-
---
--- TOC entry 5146 (class 0 OID 0)
+-- TOC entry 5157 (class 0 OID 0)
 -- Dependencies: 219
 -- Name: TABLE customers; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1202961,7 +1203011,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.customers TO bpf_app;
 
 
 --
--- TOC entry 5148 (class 0 OID 0)
+-- TOC entry 5159 (class 0 OID 0)
 -- Dependencies: 220
 -- Name: SEQUENCE customers_customer_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1202971,7 +1203021,7 @@ GRANT SELECT,USAGE ON SEQUENCE public.customers_customer_id_seq TO bpf_app;
 
 
 --
--- TOC entry 5149 (class 0 OID 0)
+-- TOC entry 5160 (class 0 OID 0)
 -- Dependencies: 221
 -- Name: TABLE order_items; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1202982,7 +1203032,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.order_items TO bpf_app;
 
 
 --
--- TOC entry 5151 (class 0 OID 0)
+-- TOC entry 5162 (class 0 OID 0)
 -- Dependencies: 222
 -- Name: SEQUENCE order_items_order_item_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1202992,7 +1203042,7 @@ GRANT SELECT,USAGE ON SEQUENCE public.order_items_order_item_id_seq TO bpf_app;
 
 
 --
--- TOC entry 5152 (class 0 OID 0)
+-- TOC entry 5163 (class 0 OID 0)
 -- Dependencies: 223
 -- Name: TABLE order_status_audit; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203002,7 +1203052,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.order_status_audit TO bpf_app;
 
 
 --
--- TOC entry 5154 (class 0 OID 0)
+-- TOC entry 5165 (class 0 OID 0)
 -- Dependencies: 224
 -- Name: SEQUENCE order_status_audit_audit_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203012,7 +1203062,7 @@ GRANT SELECT,USAGE ON SEQUENCE public.order_status_audit_audit_id_seq TO bpf_app
 
 
 --
--- TOC entry 5155 (class 0 OID 0)
+-- TOC entry 5166 (class 0 OID 0)
 -- Dependencies: 225
 -- Name: TABLE orders; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203023,7 +1203073,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.orders TO bpf_app;
 
 
 --
--- TOC entry 5157 (class 0 OID 0)
+-- TOC entry 5168 (class 0 OID 0)
 -- Dependencies: 226
 -- Name: SEQUENCE orders_order_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203033,7 +1203083,25 @@ GRANT SELECT,USAGE ON SEQUENCE public.orders_order_id_seq TO bpf_app;
 
 
 --
--- TOC entry 5158 (class 0 OID 0)
+-- TOC entry 5169 (class 0 OID 0)
+-- Dependencies: 234
+-- Name: TABLE product_audit; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT,INSERT ON TABLE public.product_audit TO bpf_app;
+
+
+--
+-- TOC entry 5171 (class 0 OID 0)
+-- Dependencies: 233
+-- Name: SEQUENCE product_audit_audit_id_seq; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.product_audit_audit_id_seq TO bpf_app;
+
+
+--
+-- TOC entry 5172 (class 0 OID 0)
 -- Dependencies: 227
 -- Name: TABLE product_types; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203045,7 +1203113,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.product_types TO bpf_app;
 
 
 --
--- TOC entry 5160 (class 0 OID 0)
+-- TOC entry 5174 (class 0 OID 0)
 -- Dependencies: 228
 -- Name: SEQUENCE product_types_type_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203055,7 +1203123,7 @@ GRANT SELECT,USAGE ON SEQUENCE public.product_types_type_id_seq TO bpf_app;
 
 
 --
--- TOC entry 5161 (class 0 OID 0)
+-- TOC entry 5175 (class 0 OID 0)
 -- Dependencies: 229
 -- Name: TABLE products; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203067,7 +1203135,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.products TO bpf_app;
 
 
 --
--- TOC entry 5163 (class 0 OID 0)
+-- TOC entry 5177 (class 0 OID 0)
 -- Dependencies: 230
 -- Name: SEQUENCE products_product_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203077,7 +1203145,7 @@ GRANT SELECT,USAGE ON SEQUENCE public.products_product_id_seq TO bpf_app;
 
 
 --
--- TOC entry 5164 (class 0 OID 0)
+-- TOC entry 5178 (class 0 OID 0)
 -- Dependencies: 231
 -- Name: TABLE user_accounts; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203088,7 +1203156,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.user_accounts TO bpf_app;
 
 
 --
--- TOC entry 5166 (class 0 OID 0)
+-- TOC entry 5180 (class 0 OID 0)
 -- Dependencies: 232
 -- Name: SEQUENCE user_accounts_user_id_seq; Type: ACL; Schema: public; Owner: postgres
 --
@@ -1203097,11 +1203165,11 @@ GRANT ALL ON SEQUENCE public.user_accounts_user_id_seq TO bpf_admin;
 GRANT SELECT,USAGE ON SEQUENCE public.user_accounts_user_id_seq TO bpf_app;
 
 
--- Completed on 2026-12-14 00:12:27
+-- Completed on 2026-12-14 12:20:05
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict zWPR2Jj9gqGtvbefkPwWbXYOzmJghOgcRvQ8PjfuexjOqvXePTWBMelQTg1CHSZ
+\unrestrict WXmdiYbi47uUT3BOZazONrjw6LtHkjKNckq1dLesoJyQfqN34g8H4IECSparq6g
 
