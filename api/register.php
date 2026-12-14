@@ -55,7 +55,7 @@ try {
         );
     }
 
-        $customerId = (int) $result['p_customer_id'];
+    $customerId = (int) $result['p_customer_id'];
 
     $conn->commit();
 

@@ -5,7 +5,8 @@ const LOW_STOCK_LIMIT = 10;
 
 function stockStatus(stock) {
   if (stock <= 0) return { label: "Out of stock", color: "text-bg-danger" };
-  if (stock <= LOW_STOCK_LIMIT) return { label: "Low stock", color: "text-bg-warning" };
+  if (stock <= LOW_STOCK_LIMIT)
+    return { label: "Low stock", color: "text-bg-warning" };
   return { label: "In stock", color: "text-bg-success" };
 }
 
@@ -50,7 +51,6 @@ rows.addEventListener("click", async (e) => {
   }
 
   if (button.dataset.delete) {
-
     const id = Number(button.dataset.delete);
 
     if (!Number.isInteger(id) || id <= 0) {
@@ -83,7 +83,6 @@ rows.addEventListener("click", async (e) => {
           Product deleted successfully.
         </div>
       `;
-
     } catch (error) {
       console.error("Delete product error:", error);
 

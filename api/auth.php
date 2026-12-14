@@ -22,7 +22,7 @@ $password = (string) ($data['password'] ?? '');
 
 if ($action === 'login') {
 
-if ($email === '' || $password === '') {
+    if ($email === '' || $password === '') {
         fail('Email and password are required.');
     }
 
@@ -49,7 +49,6 @@ if ($email === '' || $password === '') {
         }
 
         signIn($row);
-
     } catch (Throwable $e) {
         if ($conn->inTransaction()) {
             $conn->rollBack();
@@ -74,44 +73,43 @@ if ($action === 'register') {
 
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-$conn = db();
-$conn->beginTransaction();
+    $conn = db();
+    $conn->beginTransaction();
 
-try {
-    $stmt = $conn->prepare(
+    try {
+        $stmt = $conn->prepare(
             'CALL sp_register_customer(?, ?, ?, NULL::INTEGER)'
-    );
+        );
 
-    $stmt->execute([
-        $name,
-        $email,
-        $passwordHash
-    ]);
+        $stmt->execute([
+            $name,
+            $email,
+            $passwordHash
+        ]);
 
-    $result = $stmt->fetch(PDO::FETCH_ASSOC);
-    $stmt->closeCursor();
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt->closeCursor();
 
-    if (!$result || !isset($result['p_customer_id'])) {
+        if (!$result || !isset($result['p_customer_id'])) {
             throw new RuntimeException(
                 'Customer ID was not returned.'
             );
         }
 
-    $id = (int) $result['p_customer_id'];
+        $id = (int) $result['p_customer_id'];
 
-    $conn->commit();
+        $conn->commit();
 
-    signIn([
+        signIn([
             'account_role' => 'CUSTOMER',
             'customer_id' => $id
         ]);
+    } catch (Throwable $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
 
-} catch (Throwable $e) {
-    if ($conn->inTransaction()) {
-        $conn->rollBack();
-    }
-
-     error_log('Registration Error: ' . $e->getMessage());
+        error_log('Registration Error: ' . $e->getMessage());
 
         fail('Registration failed. Please check your information.', 400);
     }

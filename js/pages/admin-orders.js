@@ -2,9 +2,7 @@ const tabs = document.getElementById("tabs");
 const list = document.getElementById("orders");
 const pager = document.getElementById("pager");
 
-const orderModal = new bootstrap.Modal(
-  document.getElementById("orderModal"),
-);
+const orderModal = new bootstrap.Modal(document.getElementById("orderModal"));
 
 const orderDetails = document.getElementById("orderDetails");
 
@@ -31,14 +29,6 @@ function tabsHtml() {
 }
 
 function orderHtml(o) {
-  const options = ORDER_STATUSES.map(
-    (s) => `
-      <option value="${s}" ${s === o.status ? "selected" : ""}>
-        ${s}
-      </option>
-    `,
-  ).join("");
-
   const itemCount = Number(o.items) || 0;
 
   return `
@@ -49,13 +39,9 @@ function orderHtml(o) {
       <td>${itemCount} ${itemCount === 1 ? "item" : "items"}</td>
       <td class="fw-semibold">${money(o.total)}</td>
       <td>
-        <select
-          class="form-select form-select-sm"
-          data-order="${o.id}"
-          aria-label="Update order status"
-        >
-          ${options}
-        </select>
+        <span class="badge ${STATUS_COLORS[o.status] || "text-bg-secondary"}">
+          ${escapeHtml(o.status)}
+        </span>
       </td>
     </tr>
   `;
@@ -70,9 +56,7 @@ async function render() {
     page,
   });
 
-  const { orders, hasNext } = await api(
-    `api/admin-orders.php?${query}`,
-  );
+  const { orders, hasNext } = await api(`api/admin-orders.php?${query}`);
 
   list.innerHTML =
     orders.map(orderHtml).join("") ||
@@ -107,8 +91,6 @@ pager.addEventListener("click", (e) => {
 });
 
 list.addEventListener("click", async (e) => {
-  if (e.target.closest("select")) return;
-
   const row = e.target.closest(".order-row");
 
   if (!row) return;
@@ -121,8 +103,7 @@ list.addEventListener("click", async (e) => {
     </div>
   `;
 
-  document.getElementById("orderModalLabel").textContent =
-    `Order #${id}`;
+  document.getElementById("orderModalLabel").textContent = `Order #${id}`;
 
   orderModal.show();
 
@@ -155,10 +136,19 @@ list.addEventListener("click", async (e) => {
           <div class="fw-semibold">#${order.id}</div>
         </div>
         <div class="col-md-6">
-          <div class="text-muted small">Status</div>
-          <span class="badge ${STATUS_COLORS[order.status] || "text-bg-secondary"}">
-            ${escapeHtml(order.status)}
-          </span>
+          <label class="text-muted small" for="modalStatus">Status</label>
+          <div class="input-group input-group-sm">
+            <select class="form-select" id="modalStatus" data-order="${order.id}">
+              ${ORDER_STATUSES.map(
+                (s) =>
+                  `<option ${s === order.status ? "selected" : ""}>${s}</option>`,
+              ).join("")}
+            </select>
+            <button type="button" class="btn btn-primary" id="saveStatus" disabled>
+              Save
+            </button>
+          </div>
+          <div class="small mt-1" id="statusMessage" role="status"></div>
         </div>
         <div class="col-md-6">
           <div class="text-muted small">Order Date</div>
@@ -207,13 +197,16 @@ list.addEventListener("click", async (e) => {
             </tr>
           </thead>
           <tbody>
-            ${productRows || `
+            ${
+              productRows ||
+              `
               <tr>
                 <td colspan="4" class="text-center text-muted">
                   No products found.
                 </td>
               </tr>
-            `}
+            `
+            }
           </tbody>
           <tfoot>
             <tr>
@@ -227,17 +220,46 @@ list.addEventListener("click", async (e) => {
   `;
 });
 
-list.addEventListener("change", async (e) => {
-  const select = e.target.closest("select[data-order]");
+// Save only becomes clickable after a different status is picked.
+orderDetails.addEventListener("change", (e) => {
+  if (e.target.id !== "modalStatus") return;
 
-  if (!select) return;
+  const saved = e.target.querySelector("option[selected]");
 
-  await api("api/admin-orders.php", {
-    action: "status",
-    id: Number(select.dataset.order),
-    status: select.value,
-  });
+  document.getElementById("saveStatus").disabled =
+    e.target.value === saved?.value;
+  document.getElementById("statusMessage").textContent = "";
+});
 
+orderDetails.addEventListener("click", async (e) => {
+  const button = e.target.closest("#saveStatus");
+
+  if (!button) return;
+
+  const select = document.getElementById("modalStatus");
+  const message = document.getElementById("statusMessage");
+
+  button.disabled = true;
+
+  try {
+    await api("api/admin-orders.php", {
+      action: "status",
+      id: Number(select.dataset.order),
+      status: select.value,
+    });
+  } catch (error) {
+    // The page-level error alert would be hidden behind the modal.
+    button.disabled = false;
+    message.className = "small mt-1 text-danger";
+    message.textContent = error.message;
+    return;
+  }
+
+  for (const option of select.options) {
+    option.toggleAttribute("selected", option.selected);
+  }
+  message.className = "small mt-1 text-success";
+  message.textContent = "Status saved.";
   render();
 });
 

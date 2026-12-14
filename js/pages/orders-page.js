@@ -1,9 +1,8 @@
 const list = document.getElementById("orders");
 
 function orderHtml(o) {
-  const items = typeof o.items === "string"
-    ? JSON.parse(o.items || "[]")
-    : o.items || [];
+  const items =
+    typeof o.items === "string" ? JSON.parse(o.items || "[]") : o.items || [];
 
   const itemsId = `order-items-${o.id}`;
 
@@ -45,7 +44,9 @@ function orderHtml(o) {
 
           ${
             items.length
-              ? items.map(item => `
+              ? items
+                  .map(
+                    (item) => `
                   <div class="d-flex justify-content-between align-items-start gap-2 py-2 border-bottom">
 
                     <div>
@@ -63,7 +64,9 @@ function orderHtml(o) {
                     </div>
 
                   </div>
-                `).join("")
+                `,
+                  )
+                  .join("")
               : '<p class="small text-muted">No products found.</p>'
           }
 
@@ -87,8 +90,9 @@ list.addEventListener("click", (event) => {
   content.classList.toggle("d-none");
   button.setAttribute("aria-expanded", String(!isExpanded));
 
-  button.querySelector("span:first-child").textContent =
-    isExpanded ? "View products" : "Hide products";
+  button.querySelector("span:first-child").textContent = isExpanded
+    ? "View products"
+    : "Hide products";
 
   chevron.textContent = isExpanded ? "▼" : "▲";
 });

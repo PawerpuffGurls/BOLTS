@@ -89,7 +89,6 @@ try {
     $conn->commit();
 
     respond(['id' => (int) $orderId]);
-
 } catch (PDOException $e) {
     if ($conn->inTransaction()) {
         $conn->rollBack();

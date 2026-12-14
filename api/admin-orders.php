@@ -60,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 ],
                 'items' => $items
             ]);
-
         } catch (PDOException $e) {
             if ($conn->inTransaction()) {
                 $conn->rollBack();
@@ -100,7 +99,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'orders' => array_slice($orders, 0, PAGE_SIZE),
             'hasNext' => $hasNext
         ]);
-
     } catch (PDOException $e) {
         if ($conn->inTransaction()) {
             $conn->rollBack();

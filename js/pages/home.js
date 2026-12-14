@@ -8,28 +8,29 @@ function categoryTile({ typeId, name, n }) {
   </div>`;
 }
 
-Products.load().then(() => {
-  const types = new Map(Products.all().map((p) => [p.typeId, p.category]));
-  const counts = [...types].map(([typeId, name]) => ({
-    typeId,
-    name,
-    n: Products.search("", typeId).length,
-  }));
-  document.getElementById("cats").innerHTML =
-    counts.map(categoryTile).join("") ||
-    '<p class="text-muted">Categories appear here once products are added.</p>';
+Products.load()
+  .then(() => {
+    const types = new Map(Products.all().map((p) => [p.typeId, p.category]));
+    const counts = [...types].map(([typeId, name]) => ({
+      typeId,
+      name,
+      n: Products.search("", typeId).length,
+    }));
+    document.getElementById("cats").innerHTML =
+      counts.map(categoryTile).join("") ||
+      '<p class="text-muted">Categories appear here once products are added.</p>';
 
-   const productList = document.getElementById("list");
+    const productList = document.getElementById("list");
 
     showProducts(productList, Products.all().slice(0, 4));
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
 
-    const searchResultsSection =
-      document.getElementById("searchResultsSection");
+    const searchResultsSection = document.getElementById(
+      "searchResultsSection",
+    );
 
-    const searchResults =
-      document.getElementById("searchResults");
+    const searchResults = document.getElementById("searchResults");
 
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -75,4 +76,4 @@ Products.load().then(() => {
         </p>
       </div>
     `;
-});
+  });

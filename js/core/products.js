@@ -26,20 +26,25 @@ class Products {
 
   static search(query = "", category = "") {
     const q = query.toLowerCase();
-    return this.list.filter(
-      (p) => {
+    return this.list.filter((p) => {
       const matchesCategory =
-      !category || Number(p.typeId) === Number(category);
+        !category || Number(p.typeId) === Number(category);
 
       const matchesSearch =
-      !q ||
-      String(p.name || "").toLowerCase().includes(q) ||
-      String(p.itemNo || "").toLowerCase().includes(q) ||
-      String(p.category || "").toLowerCase().includes(q);
+        !q ||
+        String(p.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.itemNo || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.category || "")
+          .toLowerCase()
+          .includes(q);
 
-    return matchesCategory && matchesSearch;
-  });
-}
+      return matchesCategory && matchesSearch;
+    });
+  }
 
   static async save(product) {
     await api("api/products.php", product);
