@@ -30,10 +30,15 @@ function stockColor(stock) {
   return stock < LOW_STOCK ? "text-bg-warning" : "text-bg-success";
 }
 
-function stockBadge(el, stock) {
+function stockLabel(stock, showCount = false) {
+  if (stock <= 0) return "Out of stock";
+  if (stock < LOW_STOCK) return showCount ? `Only ${stock} left` : "Low stock";
+  return "In stock";
+}
+
+function stockBadge(el, stock, showCount = false) {
   el.className = "badge " + stockColor(stock);
-  el.textContent =
-    stock <= 0 ? "Out of stock" : stock < LOW_STOCK ? "Low stock" : "In stock";
+  el.textContent = stockLabel(stock, showCount);
 }
 
 function statusBadge(el, status) {

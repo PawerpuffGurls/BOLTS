@@ -14,7 +14,7 @@ function featuredCard(product, rank) {
   const col = document.createElement("div");
   col.className = "col-12 col-sm-6 col-lg-3";
   col.innerHTML = `
-    <article class="card featured-card h-100 shadow-sm">
+    <article class="card featured-card h-100 shadow-sm ${product.stock <= 0 ? "card-out-of-stock" : ""}">
       <span class="featured-rank" aria-label="Top ${rank}">#${rank}</span>
 
       <a class="featured-img-wrap" href="product.html?id=${product.id}" tabindex="-1" aria-hidden="true">
@@ -30,13 +30,7 @@ function featuredCard(product, rank) {
         <div class="small text-muted mb-3">Item ${escapeHtml(product.itemNo)}</div>
         <div class="mt-auto d-flex justify-content-between align-items-center">
           <span class="fs-5 fw-bold">${money(product.price)}</span>
-          <span class="badge ${stockColor(product.stock)}">${
-            product.stock <= 0
-              ? "Out of stock"
-              : product.stock < LOW_STOCK
-                ? "Low stock"
-                : "In stock"
-          }</span>
+          <span class="badge ${stockColor(product.stock)}">${stockLabel(product.stock, true)}</span>
           
         </div>
       </div>

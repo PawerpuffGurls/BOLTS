@@ -26,7 +26,9 @@ function productCard(product) {
 
   card.querySelector("a").href = `product.html?id=${product.id}`;
   card.querySelector("img").src = product.image;
-  stockBadge(card.querySelector(".badge"), product.stock);
+  stockBadge(card.querySelector(".badge"), product.stock, true);
+  if (product.stock <= 0)
+    card.querySelector(".card").classList.add("card-out-of-stock");
 
   return card;
 }
