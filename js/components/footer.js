@@ -5,8 +5,8 @@ document.getElementById("footer").innerHTML = `
     <div class="container py-5">
       <div class="row g-4">
         <div class="col-md-6">
-          <div class="d-flex align-items-center gap-2 mb-2">${Navbar.mark}<span class="fs-5 fw-bold text-white">Blue Point Fasteners</span></div>
-          <p class="mb-0" style="max-width: 34ch">Construction fastening products, with live stock so you can order what is on the shelf.</p>
+          <div class="d-flex align-items-center gap-2 mb-2">${Navbar.mark}<span class="fs-5 fw-bold text-white">About Blue Point Fasteners</span></div>
+          <p class="mb-0" style="max-width: 34ch">BLUE POINT FASTENERS is an international manufacturer of high quality and innovative construction fasteners, tools, hanging systems and specialty equipment. A value engineering approach to our innovative products allows BLUE POINT FASTENERS to be competitive while retaining high quality, contractors are looking for.</p>
         </div>
         <nav class="col-6 col-md-3" aria-label="Shop">
           <h2 class="h6 fw-bold text-white mb-3">Shop</h2>
