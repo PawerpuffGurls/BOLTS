@@ -6,8 +6,6 @@ const orderModal = new bootstrap.Modal(document.getElementById("orderModal"));
 
 const orderDetails = document.getElementById("orderDetails");
 
-// Order items only carry the product name, so item numbers are matched by name.
-// shortcut: a renamed or deleted product shows "—", upgrade by returning item_no from sp_get_order_details.
 const productsReady = Products.load().catch(() => {});
 const itemNoOf = (name) =>
   Products.all().find((p) => p.name === name)?.itemNo || "—";

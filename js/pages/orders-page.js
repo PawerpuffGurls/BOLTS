@@ -1,7 +1,5 @@
 const list = document.getElementById("orders");
 
-// Order items only carry the product name, so images are matched by name.
-// shortcut: a renamed or deleted product shows no image, upgrade by returning image_path from fn_get_order_items.
 let images = new Map();
 
 function thumb(name) {

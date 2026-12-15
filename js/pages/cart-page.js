@@ -1,6 +1,5 @@
 const cartEl = document.getElementById("cart");
 
-// Nothing is ticked by default; cart.html?buy=<id> (Buy now) ticks only that item.
 const buyId = new URLSearchParams(location.search).get("buy");
 const selected = new Set(buyId ? [buyId] : []);
 const isPicked = (line) => selected.has(String(line.product.id));
