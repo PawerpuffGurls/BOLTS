@@ -1,9 +1,22 @@
 const cartEl = document.getElementById("cart");
 
+// Nothing is ticked by default; cart.html?buy=<id> (Buy now) ticks only that item.
+const buyId = new URLSearchParams(location.search).get("buy");
+const selected = new Set(buyId ? [buyId] : []);
+const isPicked = (line) => selected.has(String(line.product.id));
+
 function lineHtml({ product, qty }) {
   return `
-    <li class="list-group-item p-3">
-      <div class="row align-items-center g-3">
+    <li class="list-group-item p-3 d-flex align-items-center gap-3">
+      <input
+        type="checkbox"
+        class="form-check-input pick m-0 flex-shrink-0"
+        style="width: 1.25rem; height: 1.25rem;"
+        data-id="${product.id}"
+        ${selected.has(String(product.id)) ? "checked" : ""}
+        aria-label="Select ${escapeHtml(product.name)} for checkout"
+      >
+      <div class="row align-items-center g-3 flex-grow-1">
 
         <div class="col-3 col-md-2">
           <img
@@ -67,7 +80,15 @@ function render() {
     return;
   }
 
+  const picked = lines.filter(isPicked);
+  const pickedTotal = picked.reduce((sum, l) => sum + l.qty * l.product.price, 0);
+
   cartEl.innerHTML = `
+    <div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" id="select-all"
+        ${picked.length === lines.length ? "checked" : ""}>
+      <label class="form-check-label" for="select-all">Select all</label>
+    </div>
     <ul class="list-group mb-3">${lines.map(lineHtml).join("")}</ul>
     <div class="d-flex justify-content-between align-items-center">
       <button class="btn btn-outline-danger" id="remove-all">
@@ -75,11 +96,16 @@ function render() {
       </button>
 
     <div class="d-flex align-items-center gap-3">
-        <b>Total ${money(Cart.total())}</b>
-        <button class="btn btn-primary" id="place">Place order</button>
+        <b>Total ${money(pickedTotal)}</b>
+        <button class="btn btn-primary" id="place" ${picked.length ? "" : "disabled"}>
+          Place order
+        </button>
       </div>
     </div>
   `;
+  // indeterminate can only be set from JS
+  cartEl.querySelector("#select-all").indeterminate =
+    picked.length > 0 && picked.length < lines.length;
 }
 
 function showMessage(html, type) {
@@ -93,11 +119,13 @@ async function placeOrder(button) {
 
   button.disabled = true;
   try {
-    const items = Object.fromEntries(
-      Cart.lines().map((l) => [l.product.id, l.qty]),
-    );
+    const ordered = Cart.lines().filter(isPicked);
+    const items = Object.fromEntries(ordered.map((l) => [l.product.id, l.qty]));
     const { id } = await api("api/orders.php", { items });
-    Cart.clear();
+    ordered.forEach((l) => {
+      Cart.set(l.product.id, 0);
+      selected.delete(String(l.product.id));
+    });
     showMessage(
       `Order #${id} placed. 
       <a href="orders.html" class="alert-link ms-1">View orders</a>`,
@@ -111,6 +139,20 @@ async function placeOrder(button) {
 }
 
 cartEl.addEventListener("change", (e) => {
+  if (e.target.matches(".pick")) {
+    const id = String(e.target.dataset.id);
+    e.target.checked ? selected.add(id) : selected.delete(id);
+    return render();
+  }
+
+  if (e.target.id === "select-all") {
+    Cart.lines().forEach((l) => {
+      const id = String(l.product.id);
+      e.target.checked ? selected.add(id) : selected.delete(id);
+    });
+    return render();
+  }
+
   if (!e.target.matches(".qty")) return;
 
   const { id } = e.target.dataset;
@@ -125,11 +167,13 @@ cartEl.addEventListener("change", (e) => {
 cartEl.addEventListener("click", (e) => {
   if (e.target.dataset.remove) {
     Cart.set(e.target.dataset.remove, 0);
+    selected.delete(String(e.target.dataset.remove));
     render();
   }
 
   if (e.target.id === "remove-all") {
     Cart.clear();
+    selected.clear();
     render();
   }
 
