@@ -1,7 +1,7 @@
 const rows = document.getElementById("rows");
 const productForm = new ProductForm("product-form", "product-modal");
 
-const LOW_STOCK_LIMIT = 10;
+const LOW_STOCK_LIMIT = 500;
 
 function stockStatus(stock) {
   if (stock <= 0) return { label: "Out of stock", color: "text-bg-danger" };
