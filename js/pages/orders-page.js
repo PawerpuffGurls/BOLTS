@@ -1,5 +1,16 @@
 const list = document.getElementById("orders");
 
+// Order items only carry the product name, so images are matched by name.
+// shortcut: a renamed or deleted product shows no image, upgrade by returning image_path from fn_get_order_items.
+let images = new Map();
+
+function thumb(name) {
+  const src = images.get(name);
+  return src
+    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" class="rounded flex-shrink-0" style="width: 56px; height: 56px; object-fit: contain;">`
+    : "";
+}
+
 function orderHtml(o) {
   const items =
     typeof o.items === "string" ? JSON.parse(o.items || "[]") : o.items || [];
@@ -49,13 +60,16 @@ function orderHtml(o) {
                     (item) => `
                   <div class="d-flex justify-content-between align-items-start gap-2 py-2 border-bottom">
 
-                    <div>
-                      <div class="fw-semibold">
-                        ${escapeHtml(item.product_name)}
-                      </div>
+                    <div class="d-flex align-items-center gap-3">
+                      ${thumb(item.product_name)}
+                      <div>
+                        <div class="fw-semibold">
+                          ${escapeHtml(item.product_name)}
+                        </div>
 
-                      <div class="small text-muted">
-                        ${money(item.unit_price)} × ${item.quantity} pcs
+                        <div class="small text-muted">
+                          ${money(item.unit_price)} × ${item.quantity} pcs
+                        </div>
                       </div>
                     </div>
 
@@ -102,7 +116,8 @@ async function load() {
 
   if (!user) return location.replace("login.html");
 
-  const { orders } = await api("api/orders.php");
+  const [{ orders }] = await Promise.all([api("api/orders.php"), Products.load()]);
+  images = new Map(Products.all().map((p) => [p.name, p.image]));
 
   list.innerHTML =
     orders.map(orderHtml).join("") ||
