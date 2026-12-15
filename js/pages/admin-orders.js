@@ -6,6 +6,12 @@ const orderModal = new bootstrap.Modal(document.getElementById("orderModal"));
 
 const orderDetails = document.getElementById("orderDetails");
 
+// Order items only carry the product name, so item numbers are matched by name.
+// shortcut: a renamed or deleted product shows "—", upgrade by returning item_no from sp_get_order_details.
+const productsReady = Products.load().catch(() => {});
+const itemNoOf = (name) =>
+  Products.all().find((p) => p.name === name)?.itemNo || "—";
+
 let current = "";
 let page = 1;
 
@@ -107,7 +113,10 @@ list.addEventListener("click", async (e) => {
 
   orderModal.show();
 
-  const data = await api(`api/admin-orders.php?id=${id}`);
+  const [data] = await Promise.all([
+    api(`api/admin-orders.php?id=${id}`),
+    productsReady,
+  ]);
 
   const { order, customer, items } = data;
 
@@ -118,6 +127,7 @@ list.addEventListener("click", async (e) => {
     .map(
       (item) => `
         <tr>
+          <td class="text-nowrap">${escapeHtml(itemNoOf(item.product_name))}</td>
           <td>${escapeHtml(item.product_name)}</td>
           <td class="text-center">${item.quantity}</td>
           <td class="text-end">${money(item.unit_price)}</td>
@@ -190,6 +200,7 @@ list.addEventListener("click", async (e) => {
         <table class="table table-sm align-middle">
           <thead class="table-light">
             <tr>
+              <th class="text-nowrap">Item No.</th>
               <th>Product</th>
               <th class="text-center">Qty</th>
               <th class="text-end">Unit Price</th>
@@ -201,7 +212,7 @@ list.addEventListener("click", async (e) => {
               productRows ||
               `
               <tr>
-                <td colspan="4" class="text-center text-muted">
+                <td colspan="5" class="text-center text-muted">
                   No products found.
                 </td>
               </tr>
@@ -210,7 +221,7 @@ list.addEventListener("click", async (e) => {
           </tbody>
           <tfoot>
             <tr>
-              <th colspan="3" class="text-end">Total</th>
+              <th colspan="4" class="text-end">Total</th>
               <th class="text-end">${money(order.total)}</th>
             </tr>
           </tfoot>
